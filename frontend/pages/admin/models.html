@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>3D Model Library — Admin</title>
+    <link rel="stylesheet" href="../../css/main.css">
+
+    <!-- Three.js r160 importmap -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three":          "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/":  "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <style>
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ── 3D preview modal ── */
+        #preview3d-modal .modal {
+            max-width: 820px;
+            width: 95vw;
+        }
+
+        #preview3d-canvas-wrap {
+            position: relative;
+            width: 100%;
+            height: 460px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #05050f;
+        }
+
+        #preview3d-loading {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, .8);
+            color: #e2e8f0;
+            z-index: 10;
+            border-radius: inherit;
+        }
+
+        .p3d-prog-wrap {
+            width: 200px;
+            height: 4px;
+            background: rgba(255, 255, 255, .1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .p3d-prog-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #8b5cf6);
+            border-radius: 10px;
+            width: 0;
+            transition: width .2s;
+        }
+
+        .preview-tb {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 10px 0 12px;
+        }
+
+        .preview-tb button {
+            background: rgba(255, 255, 255, .06);
+            border: 1px solid rgba(99, 102, 241, .3);
+            color: #94a3b8;
+            padding: 5px 12px;
+            border-radius: 7px;
+            font-size: .8rem;
+            cursor: pointer;
+            transition: all .18s;
+        }
+
+        .preview-tb button:hover {
+            background: rgba(99, 102, 241, .2);
+            color: #e2e8f0;
+        }
+
+        .preview-tb button.active {
+            background: rgba(99, 102, 241, .3);
+            color: #c4b5fd;
+        }
+
+        .preview-tb button:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-mesh"></div>
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">🧠</div>
+            <div class="logo-text">AI<span>–3D</span> Learn</div>
+        </div>
+        <nav class="sidebar-nav">
+            <p class="nav-section-title">Administration</p>
+            <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Overview</a>
+            <a class="nav-item active" href="models.html"><span class="nav-icon">🌐</span> 3D Model Library</a>
+            <p class="nav-section-title">Users</p>
+            <a class="nav-item" href="dashboard.html"><span class="nav-icon">👥</span> Manage Users</a>
+            <p class="nav-section-title">System</p>
+            <a class="nav-item" href="#" onclick="logout()"><span class="nav-icon">🚪</span> Logout</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar" id="user-avatar">A</div>
+                <div class="user-details">
+                    <div class="user-name" id="user-name">Admin</div>
+                    <div class="user-role" id="user-role">admin</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+                <h1>3D Model Library 🌐</h1>
+                <p>Upload and manage 3D models for student exploration</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('upload-modal')">+ Upload Model</button>
+        </div>
+
+        <!-- Search/Filter bar -->
+        <div class="glass"
+            style="padding:16px 20px;border-radius:var(--radius);margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap;">
+            <input type="text" id="search-input" class="form-control" placeholder="Search models..."
+                style="max-width:260px;">
+            <select id="filter-subject" class="form-control" style="max-width:180px;">
+                <option value="">All Subjects</option>
+                <option>Physics</option>
+                <option>Chemistry</option>
+                <option>Biology</option>
+                <option>Mathematics</option>
+                <option>Geography</option>
+                <option>History</option>
+            </select>
+            <select id="filter-difficulty" class="form-control" style="max-width:180px;">
+                <option value="">All Difficulties</option>
+                <option>beginner</option>
+                <option>intermediate</option>
+                <option>advanced</option>
+            </select>
+            <button class="btn btn-ghost" onclick="loadModels()">🔍 Filter</button>
+        </div>
+
+        <!-- Models Grid -->
+        <div id="models-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;">
+            <div class="loading-wrapper" style="grid-column:1/-1">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Upload Modal -->
+    <div class="modal-overlay" id="upload-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Upload 3D Model</h3>
+                <button class="modal-close" onclick="closeModal('upload-modal')">✕</button>
+            </div>
+            <form id="upload-form" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-group"><label class="form-label">Model Name *</label><input type="text" id="m-name"
+                        class="form-control" placeholder="e.g. Human Heart" required></div>
+                <div class="form-group"><label class="form-label">GLB/glTF File * (≤10 MB)</label><input type="file"
+                        id="m-file" class="form-control" accept=".glb,.gltf" required></div>
+                <div class="grid-2">
+                    <div class="form-group"><label class="form-label">Subject</label>
+                        <select id="m-subject" class="form-control">
+                            <option>Biology</option>
+                            <option>Physics</option>
+                            <option>Chemistry</option>
+                            <option>Mathematics</option>
+                            <option>Geography</option>
+                            <option>General</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label class="form-label">Difficulty</label>
+                        <select id="m-difficulty" class="form-control">
+                            <option value="beginner">Beginner</option>
+                            <option value="intermediate">Intermediate</option>
+                            <option value="advanced">Advanced</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group"><label class="form-label">Chapter</label><input type="text" id="m-chapter"
+                        class="form-control" placeholder="e.g. Chapter 5"></div>
+                <div class="form-group"><label class="form-label">Topic</label><input type="text" id="m-topic"
+                        class="form-control" placeholder="e.g. Circulatory System"></div>
+                <div class="form-group"><label class="form-label">Description</label><textarea id="m-desc"
+                        class="form-control" placeholder="Brief description..." rows="2"></textarea></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('upload-modal')">Cancel</button>
+                    <button type="submit" id="upload-btn" class="btn btn-primary">Upload Model</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3D Preview Modal -->
+    <div class="modal-overlay" id="preview3d-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="preview3d-title">3D Preview</h3>
+                <button class="modal-close" onclick="closePreview3D()">✕</button>
+            </div>
+            <!-- Toolbar -->
+            <div class="preview-tb">
+                <button id="adm-btn-axes" disabled>📐 Axes</button>
+                <button id="adm-btn-spin" disabled>🔄 Spin</button>
+                <button id="adm-btn-reset" disabled>⟳ Reset</button>
+                <button id="adm-btn-fullscr" disabled>⛶ Fullscreen</button>
+            </div>
+            <!-- Canvas -->
+            <div id="preview3d-canvas-wrap">
+                <div id="preview3d-loading">
+                    <div
+                        style="width:36px;height:36px;border:3px solid rgba(99,102,241,.2);border-top-color:#6366f1;border-radius:50%;animation:spin .8s linear infinite;">
+                    </div>
+                    <span id="preview3d-load-txt">Loading model…</span>
+                    <div class="p3d-prog-wrap">
+                        <div class="p3d-prog-fill" id="preview3d-prog"></div>
+                    </div>
+                    <span id="preview3d-pct" style="font-size:.78rem;color:#64748b;">0%</span>
+                </div>
+            </div>
+            <div id="preview3d-info" style="margin-top:10px;color:var(--text-secondary);font-size:.85rem;"></div>
+            <div style="margin-top:6px;font-size:.74rem;color:#334155;">Drag to rotate · Scroll to zoom · Right-drag to
+                pan</div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal-overlay" id="edit-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Edit Model</h3><button class="modal-close"
+                    onclick="closeModal('edit-modal')">✕</button>
+            </div>
+            <form id="edit-form" style="display:flex;flex-direction:column;gap:14px;">
+                <input type="hidden" id="edit-id">
+                <div class="form-group"><label class="form-label">Name</label><input type="text" id="edit-name"
+                        class="form-control"></div>
+                <div class="form-group"><label class="form-label">Description</label><textarea id="edit-desc"
+                        class="form-control" rows="2"></textarea></div>
+                <div class="grid-2">
+                    <div class="form-group"><label class="form-label">Subject</label><input type="text"
+                            id="edit-subject" class="form-control"></div>
+                    <div class="form-group"><label class="form-label">Topic</label><input type="text" id="edit-topic"
+                            class="form-control"></div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select id="edit-enabled" class="form-control">
+                        <option value="true">Enabled (Visible to users)</option>
+                        <option value="false">Disabled (Hidden)</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('edit-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../../js/api.js"></script>
+
+    <!-- Regular script: globals needed by HTML onclick= handlers -->
+    <script>
+        requireAuth(["admin"]);
+        renderSidebarUser();
+        loadModels();
+
+        async function loadModels() {
+            const search = document.getElementById("search-input").value;
+            const subject = document.getElementById("filter-subject").value;
+            const difficulty = document.getElementById("filter-difficulty").value;
+            let qs = new URLSearchParams();
+            if (search) qs.append("search", search);
+            if (subject) qs.append("subject", subject);
+            if (difficulty) qs.append("difficulty", difficulty);
+
+            const grid = document.getElementById("models-grid");
+            grid.innerHTML = `<div class="loading-wrapper" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+            try {
+                const models = await api.get(`/3d/list?${qs}`);
+                if (!models.length) {
+                    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📭</div><h3>No models found</h3><p>Upload your first 3D model to get started</p></div>`;
+                    return;
+                }
+                grid.innerHTML = models.map(m => `
+        <div class="glass" style="padding:20px;border-radius:var(--radius);position:relative;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+            <div style="font-size:28px">${subjectIcon(m.subject)}</div>
+            <span class="badge badge-${m.is_enabled !== false ? 'emerald' : 'rose'}">${m.is_enabled !== false ? 'Enabled' : 'Disabled'}</span>
+          </div>
+          <h3 style="font-size:.95rem;margin-bottom:6px;">${m.name}</h3>
+          <p style="font-size:.8rem;color:var(--text-secondary);margin-bottom:12px;">${m.description || 'No description'}</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+            <span class="badge badge-indigo">${m.subject}</span>
+            <span class="badge badge-amber">${m.difficulty}</span>
+            ${m.topic ? `<span class="badge badge-cyan">${m.topic}</span>` : ""}
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost btn-sm" onclick='previewModel("${m._id}","${m.name}","${(m.description || "").replace(/"/g, "&quot;")}")'>🔭 Preview</button>
+            <button class="btn btn-ghost btn-sm" onclick='editModel(${JSON.stringify(m)})'>✏️ Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteModel('${m._id}','${m.name}')">🗑 Delete</button>
+          </div>
+          <div style="margin-top:10px;font-size:.75rem;color:var(--text-muted);">👁 ${m.usage_count || 0} views · ${fmtDate(m.created_at)}</div>
+        </div>`).join("");
+            } catch (e) { toast("Failed to load models", "error"); }
+        }
+
+        function subjectIcon(s) {
+            const icons = {
+                Biology: "🧬", Physics: "⚛️", Chemistry: "🧪", Mathematics: "📐",
+                Geography: "🌍", Geology: "🌋", Astronomy: "🪐", History: "📜", General: "🌐"
+            };
+            return icons[s] || "🌐";
+        }
+
+        document.getElementById("upload-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("upload-btn");
+            btn.disabled = true; btn.textContent = "Uploading...";
+            const formData = new FormData();
+            formData.append("file", document.getElementById("m-file").files[0]);
+            formData.append("name", document.getElementById("m-name").value);
+            formData.append("subject", document.getElementById("m-subject").value);
+            formData.append("difficulty", document.getElementById("m-difficulty").value);
+            formData.append("chapter", document.getElementById("m-chapter").value);
+            formData.append("topic", document.getElementById("m-topic").value);
+            formData.append("description", document.getElementById("m-desc").value);
+            try {
+                await api.upload("/3d/upload", formData);
+                toast("3D model uploaded successfully! 🌐", "success");
+                closeModal("upload-modal"); loadModels();
+            } catch (e) { toast(e.message, "error"); }
+            btn.disabled = false; btn.textContent = "Upload Model";
+        });
+
+        function editModel(m) {
+            document.getElementById("edit-id").value = m._id;
+            document.getElementById("edit-name").value = m.name;
+            document.getElementById("edit-desc").value = m.description || "";
+            document.getElementById("edit-subject").value = m.subject;
+            document.getElementById("edit-topic").value = m.topic || "";
+            document.getElementById("edit-enabled").value = String(m.is_enabled !== false);
+            openModal("edit-modal");
+        }
+
+        document.getElementById("edit-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const id = document.getElementById("edit-id").value;
+            try {
+                await api.put(`/3d/${id}`, {
+                    name: document.getElementById("edit-name").value,
+                    description: document.getElementById("edit-desc").value,
+                    subject: document.getElementById("edit-subject").value,
+                    topic: document.getElementById("edit-topic").value,
+                    is_enabled: document.getElementById("edit-enabled").value === "true"
+                });
+                toast("Model updated!", "success"); closeModal("edit-modal"); loadModels();
+            } catch (e) { toast(e.message, "error"); }
+        });
+
+        async function deleteModel(id, name) {
+            if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+            try { await api.delete(`/3d/${id}`); toast("Model deleted", "success"); loadModels(); }
+            catch (e) { toast(e.message, "error"); }
+        }
+    </script>
+
+    <!-- Module script: 3D preview (ES module imports ModelViewer3D) -->
+    <script type="module">
+        import { ModelViewer3D } from '../../js/viewer3d.js';
+
+        let adminViewer = null;
+        let activeAdminModelId = null;
+
+        window.previewModel = async function (id, name, desc) {
+            const modal = document.getElementById("preview3d-modal");
+            modal.style.display = "flex";
+
+            document.getElementById("preview3d-title").textContent = "🔭 Preview: " + name;
+            document.getElementById("preview3d-info").textContent = desc || "No description available.";
+
+            const loadEl = document.getElementById("preview3d-loading");
+            loadEl.style.display = "flex";
+            document.getElementById("preview3d-load-txt").textContent = "Preparing viewer...";
+
+            if (activeAdminModelId === id && adminViewer) {
+                loadEl.style.display = "none";
+                return;
+            }
+
+            if (adminViewer) {
+                adminViewer.dispose();
+                adminViewer = null;
+            }
+
+            activeAdminModelId = id;
+            const wrap = document.getElementById("preview3d-canvas-wrap");
+
+            adminViewer = new ModelViewer3D(wrap, {
+                autoRotate: false,
+                bgColor: 0x05050f,
+                onProgress(pct) {
+                    const bar = document.getElementById("preview3d-prog");
+                    const pctEl = document.getElementById("preview3d-pct");
+                    if (bar) bar.style.width = pct + "%";
+                    if (pctEl) pctEl.textContent = pct + "%";
+                },
+                onLoad() {
+                    loadEl.style.display = "none";
+                    _bindAdminToolbar();
+                },
+                onError(err) {
+                    document.getElementById("preview3d-load-txt").textContent = "Failed: " + (err.message || "Unknown error");
+                    console.error("[AdminPreview]", err);
+                }
+            });
+
+            // Admin preview usually looks at uploaded models
+            const base = (typeof API_BASE !== "undefined")
+                ? API_BASE
+                : `${window.location.protocol}//${window.location.hostname}:${localStorage.getItem("backendPort") || "5000"}/api`;
+            const url = `${base}/3d/file/${id}`;
+            const token = typeof getToken === 'function' ? getToken() : null;
+            await adminViewer.loadModel(url, token);
+            window._adminViewer = adminViewer; // for inline onclicks
+        };
+
+        window.closePreview3D = function () {
+            const modal = document.getElementById("preview3d-modal");
+            modal.style.display = "none";
+            if (adminViewer) {
+                adminViewer.dispose();
+                adminViewer = null;
+            }
+            activeAdminModelId = null;
+        };
+
+        function _bindAdminToolbar() {
+            const ids = ['adm-btn-axes', 'adm-btn-spin', 'adm-btn-reset', 'adm-btn-fullscr'];
+            ids.forEach(id => {
+                const b = document.getElementById(id);
+                if (b) b.disabled = false;
+            });
+
+            document.getElementById('adm-btn-axes').onclick = (e) => {
+                const on = adminViewer?.toggleAxes();
+                e.target.classList.toggle('active', on);
+            };
+            document.getElementById('adm-btn-spin').onclick = (e) => {
+                const on = !adminViewer?._controls.autoRotate;
+                adminViewer?.setAutoRotate(on);
+                e.target.classList.toggle('active', on);
+                e.target.textContent = on ? '⏸ Stop' : '🔄 Spin';
+            };
+            document.getElementById('adm-btn-reset').onclick = () => adminViewer?.resetView();
+            document.getElementById('adm-btn-fullscr').onclick = () => adminViewer?.toggleFullscreen();
+        }
+    </script>
+</body>
+
+</html>

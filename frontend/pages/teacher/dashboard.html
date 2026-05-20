@@ -1,0 +1,2621 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Teacher Dashboard — EduSphere</title>
+    <link rel="icon" type="image/png" href="../../assets/images/favicon.png">
+    <link rel="icon" type="image/x-icon" href="../../assets/images/favicon.ico">
+    <link rel="apple-touch-icon" href="../../assets/images/logo.png">
+    <link rel="stylesheet" href="../../css/main.css">
+
+    <!-- Three.js r160 importmap — must be before any module scripts -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three":           "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/":   "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <style>
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes wave-bar {
+            0%, 100% {
+                transform: scaleY(0.4);
+                opacity: .6;
+            }
+            50% {
+                transform: scaleY(1);
+                opacity: 1;
+            }
+        }
+
+        /* Light theme overrides for 3D viewer */
+        html[data-theme='light'] .viewer-title {
+            color: #4f46e5 !important;
+        }
+
+        html[data-theme='light'] .tb-btn {
+            background: rgba(99, 102, 241, 0.08);
+            color: #334155;
+            border-color: rgba(99, 102, 241, 0.25);
+        }
+
+        html[data-theme='light'] .tb-btn:hover:not(:disabled) {
+            background: rgba(99, 102, 241, .15);
+            color: #0f172a;
+        }
+
+        html[data-theme='light'] .tb-btn.active {
+            background: rgba(99, 102, 241, .2);
+            color: #4f46e5;
+        }
+
+        html[data-theme='light'] .badge-diff.beginner {
+            color: #059669;
+        }
+
+        html[data-theme='light'] .badge-diff.intermediate {
+            color: #d97706;
+        }
+
+        html[data-theme='light'] .badge-diff.advanced {
+            color: #dc2626;
+        }
+
+        html[data-theme='light'] .viewer-panel {
+            background: #eef3ff !important;
+        }
+
+        html[data-theme='light'] .viewer-toolbar {
+            background: rgba(255, 255, 255, 0.9) !important;
+        }
+
+        html[data-theme='light'] .left-panel {
+            background: rgba(255, 255, 255, 0.9) !important;
+        }
+
+        html[data-theme='light'] .panel-header {
+            background: rgba(255, 255, 255, 0.9) !important;
+        }
+
+        html[data-theme='light'] .info-panel {
+            background: rgba(255, 255, 255, 0.9) !important;
+        }
+
+        html[data-theme='light'] .model-card {
+            background: rgba(99, 102, 241, 0.05) !important;
+        }
+
+        html[data-theme='light'] .model-card:hover {
+            background: rgba(99, 102, 241, 0.12) !important;
+        }
+
+        html[data-theme='light'] .model-card.active {
+            background: rgba(99, 102, 241, 0.2) !important;
+        }
+
+        html[data-theme='light'] .card-name {
+            color: #0f172a !important;
+        }
+
+        html[data-theme='light'] .card-subject {
+            color: #475569 !important;
+        }
+
+        html[data-theme='light'] .badge-size {
+            color: #4f46e5 !important;
+            background: rgba(99, 102, 241, .15) !important;
+            border-color: rgba(99, 102, 241, .3) !important;
+        }
+
+        html[data-theme='light'] .loading-model-name {
+            color: #4f46e5 !important;
+        }
+
+        html[data-theme='light'] .voice-title {
+            color: #4f46e5 !important;
+        }
+
+        html[data-theme='light'] .tips-bar {
+            color: #475569 !important;
+        }
+
+        html[data-theme='light'] .model-count {
+            color: #475569 !important;
+        }
+
+        html[data-theme='light'] .filter-select {
+            background: rgba(255, 255, 255, 0.9) !important;
+            color: #0f172a !important;
+        }
+
+        html[data-theme='light'] .filter-select option {
+            background: #ffffff !important;
+            color: #0f172a !important;
+        }
+
+        .tips-bar span::before {
+            content: '·  ';
+        }
+
+        .badge-diff.beginner {
+            background: rgba(16, 185, 129, .15);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, .3);
+        }
+
+        .badge-diff.intermediate {
+            background: rgba(245, 158, 11, .15);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, .3);
+        }
+
+        .badge-diff.advanced {
+            background: rgba(239, 68, 68, .15);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, .3);
+        }
+
+        .model-card:hover {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.25);
+            transform: translateX(2px);
+        }
+
+        .model-card.active {
+            background: rgba(99, 102, 241, .18);
+            border-color: #6366f1;
+        }
+
+        .tb-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            color: #94a3b8;
+            padding: 5px 12px;
+            border-radius: 7px;
+            font-size: .8rem;
+            cursor: pointer;
+            transition: all .18s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .tb-btn:hover:not(:disabled) {
+            background: rgba(99, 102, 241, .2);
+            color: #e2e8f0;
+            border-color: #6366f1;
+        }
+
+        .tb-btn.active {
+            background: rgba(99, 102, 241, .3);
+            color: #c4b5fd;
+            border-color: #6366f1;
+        }
+
+        .tb-btn:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+
+        .viewer-placeholder.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #p3d-voice-panel.active {
+            display: flex !important;
+        }
+
+        /* ----- 3D Viewer Voice Panel ----- */
+        #p3d-voice-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            width: 90%;
+            max-width: 500px;
+            display: none;
+            backdrop-filter: blur(10px);
+            z-index: 50;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            pointer-events: auto;
+        }
+
+        #p3d-voice-panel.active {
+            display: block;
+            animation: slideUpVoice 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes slideUpVoice {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        /* ── Explorer Layout for 3D Viewer ── */
+        .explorer-layout {
+            display: flex;
+            background: var(--bg-primary);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .left-panel {
+            width: 320px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .panel-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-header h2 {
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+        }
+
+        .viewer-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #06060f;
+            position: relative;
+            min-height: 500px;
+        }
+
+        .viewer-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: rgba(10, 10, 28, .9);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .viewer-title {
+            font-size: .95rem;
+            font-weight: 700;
+            color: #c4b5fd;
+            flex: 1;
+        }
+
+        .tb-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: #94a3b8;
+            padding: 5px 12px;
+            border-radius: 7px;
+            font-size: .8rem;
+            cursor: pointer;
+            transition: all .18s;
+        }
+
+        .tb-btn:hover:not(:disabled) {
+            background: rgba(99, 102, 241, .2);
+            color: #e2e8f0;
+            border-color: var(--indigo);
+        }
+
+        .tb-btn.active {
+            background: rgba(99, 102, 241, .3);
+            color: #c4b5fd;
+            border-color: var(--indigo);
+        }
+
+        .tb-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .canvas-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #p3d-canvas-wrap {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+        }
+
+        /* Re-style cards to fit the list */
+        .model-list-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .model-list-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--border);
+        }
+
+        .model-list-card.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--indigo);
+        }
+
+        .model-list-card .card-icon {
+            font-size: 24px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+
+
+        #p3d-loading {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #e2e8f0;
+            z-index: 10;
+            border-radius: inherit;
+        }
+
+        .p3d-progress-wrap {
+            width: 200px;
+            height: 4px;
+            background: rgba(255, 255, 255, .12);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .p3d-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #8b5cf6);
+            border-radius: 10px;
+            width: 0%;
+            transition: width .2s ease;
+        }
+
+        .viewer-tb {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .viewer-tb button {
+            background: rgba(255, 255, 255, .06);
+            border: 1px solid rgba(99, 102, 241, .3);
+            color: #94a3b8;
+            padding: 5px 12px;
+            border-radius: 7px;
+            font-size: .8rem;
+            cursor: pointer;
+            transition: all .18s;
+        }
+
+        .viewer-tb button:hover {
+            background: rgba(99, 102, 241, .2);
+            color: #e2e8f0;
+        }
+
+        .viewer-tb button.active {
+            background: rgba(99, 102, 241, .3);
+            color: #c4b5fd;
+        }
+
+        .viewer-tb button:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+
+        /* ── Voice explanation panel ── */
+        #p3d-voice-panel {
+            margin-top: 16px;
+            background: rgba(99, 102, 241, .08);
+            border: 1px solid rgba(99, 102, 241, .25);
+            border-radius: 12px;
+            padding: 16px 18px;
+            display: none;
+        }
+
+        #p3d-voice-panel.active {
+            display: block;
+        }
+
+        .p3d-voice-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        #p3d-voice-subtitle {
+            font-size: .88rem;
+            color: #c4b5fd;
+            line-height: 1.55;
+            min-height: 2.8em;
+            margin-bottom: 8px;
+        }
+
+        .p3d-voice-progress-wrap {
+            width: 100%;
+            height: 3px;
+            background: rgba(255, 255, 255, .08);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .p3d-voice-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #8b5cf6);
+            border-radius: 10px;
+            width: 0%;
+            transition: width .3s ease;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-mesh"></div>
+    
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">
+        ☰
+    </button>
+    
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <img src="../../assets/images/logo.png" alt="EduSphere" style="height: 40px; width: auto;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+            <div style="display:none;">
+                <div class="logo-icon">🧠</div>
+                <div class="logo-text">Edu<span>Sphere</span></div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <p class="nav-section-title">Teaching</p>
+            <a class="nav-item active" href="#" onclick="showSection('overview',this)"><span class="nav-icon">🏠</span>
+                Overview</a>
+            <a class="nav-item" href="#" onclick="showSection('textbooks',this)"><span class="nav-icon">📗</span>
+                Textbooks</a>
+            <a class="nav-item" href="#" onclick="showSection('quizzes',this)"><span class="nav-icon">🧪</span>
+                Quizzes</a>
+            <a class="nav-item" href="#" onclick="showSection('worksheets',this)"><span class="nav-icon">📝</span>
+                Worksheets</a>
+            <a class="nav-item" href="#" onclick="showSection('flashcards',this)"><span class="nav-icon">🃏</span>
+                Flashcards</a>
+            <p class="nav-section-title">Management</p>
+            <a class="nav-item" href="#" onclick="showSection('classrooms',this)"><span class="nav-icon">🏫</span>
+                Classrooms</a>
+            <a class="nav-item" href="#" onclick="showSection('attendance',this)"><span class="nav-icon">📅</span>
+                Attendance</a>
+            <a class="nav-item" href="#" onclick="showSection('preview3d',this)"><span class="nav-icon">🌐</span> 3D
+                Preview</a>
+            <a class="nav-item" href="#" onclick="showSection('analytics',this)"><span class="nav-icon">📊</span>
+                Analytics</a>
+            <p class="nav-section-title">Account</p>
+            <a class="nav-item" href="#" onclick="logout()"><span class="nav-icon">🚪</span> Logout</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar" id="user-avatar">T</div>
+                <div class="user-details">
+                    <div class="user-name" id="user-name">Teacher</div>
+                    <div class="user-role" id="user-role">teacher</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <!-- OVERVIEW -->
+        <section id="section-overview">
+            <div class="page-header">
+                <h1>Teacher Dashboard 👩‍🏫</h1>
+                <p>Manage your content, classrooms, and track student performance</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card glass indigo">
+                    <div class="stat-icon">📗</div>
+                    <div class="stat-value" id="s-textbooks">—</div>
+                    <div class="stat-label">Textbooks</div>
+                </div>
+                <div class="stat-card glass purple">
+                    <div class="stat-icon">🧪</div>
+                    <div class="stat-value" id="s-quizzes">—</div>
+                    <div class="stat-label">Quizzes</div>
+                </div>
+                <div class="stat-card glass cyan">
+                    <div class="stat-icon">👨‍🎓</div>
+                    <div class="stat-value" id="s-students">—</div>
+                    <div class="stat-label">Students</div>
+                </div>
+                <div class="stat-card glass emerald">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-value" id="s-avg">—</div>
+                    <div class="stat-label">Avg Score</div>
+                </div>
+            </div>
+            <div class="glass" style="padding:24px;border-radius:var(--radius);">
+                <h3 style="margin-bottom:16px;">📊 Quiz Performance</h3>
+                <div id="quiz-perf-list">
+                    <div class="loading-wrapper">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TEXTBOOKS -->
+        <section id="section-textbooks" style="display:none;">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h1>📗 Textbooks</h1>
+                    <p>Upload PDFs and let AI structure them for you</p>
+                </div>
+                <button class="btn btn-primary" onclick="openModal('upload-tb-modal')">+ Upload PDF</button>
+            </div>
+            <div id="tb-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+                <div class="loading-wrapper" style="grid-column:1/-1">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- QUIZZES -->
+        <section id="section-quizzes" style="display:none;">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h1>🧪 Quizzes</h1>
+                    <p>Generate AI-powered quizzes from your textbooks</p>
+                </div>
+                <button class="btn btn-primary" onclick="openModal('gen-quiz-modal')">+ Generate Quiz</button>
+            </div>
+            <div id="quiz-list"
+                style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+                <div class="loading-wrapper" style="grid-column:1/-1">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- WORKSHEETS -->
+        <section id="section-worksheets" style="display:none;">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h1>📝 Worksheets</h1>
+                    <p>Generate printable AI worksheets</p>
+                </div>
+                <button class="btn btn-primary" onclick="openModal('gen-ws-modal')">+ Generate Worksheet</button>
+            </div>
+            <div id="ws-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+            </div>
+        </section>
+
+        <!-- FLASHCARDS -->
+        <section id="section-flashcards" style="display:none;">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h1>🃏 Flashcards</h1>
+                    <p>Generate AI flashcard decks</p>
+                </div>
+                <button class="btn btn-primary" onclick="openGenFcModal()">+ Generate Deck</button>
+            </div>
+            <div id="fc-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+            </div>
+        </section>
+
+        <!-- CLASSROOMS -->
+        <section id="section-classrooms" style="display:none;">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h1>🏫 Classrooms</h1>
+                    <p>Manage your classes and students</p>
+                </div>
+                <button class="btn btn-primary" onclick="openModal('create-cls-modal')">+ New Classroom</button>
+            </div>
+            <div id="cls-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+            </div>
+            <!-- Classroom detail panel with tabs -->
+            <div id="classroom-detail" style="display:none;margin-top:24px;">
+                <div class="glass" style="padding:24px;border-radius:var(--radius);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                        <h3 id="cls-detail-title">Classroom</h3>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn btn-ghost btn-sm" onclick="openEditClassroom()">✏️ Edit</button>
+                            <button class="btn btn-primary btn-sm" onclick="openModal('add-student-modal')">+ Add
+                                Student</button>
+                        </div>
+                    </div>
+                    <!-- Tabs -->
+                    <div style="display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.08);">
+                        <button class="btn btn-ghost btn-sm cls-tab active" id="tab-students"
+                            onclick="switchClsTab('students')">👥 Students</button>
+                        <button class="btn btn-ghost btn-sm cls-tab" id="tab-attendance"
+                            onclick="switchClsTab('attendance')">📋 Attendance</button>
+                        <button class="btn btn-ghost btn-sm cls-tab" id="tab-cls-quizzes"
+                            onclick="switchClsTab('quizzes')">🧪 Quizzes</button>
+                    </div>
+                    <!-- Students tab -->
+                    <div id="panel-students">
+                        <div id="students-list"></div>
+                    </div>
+                    <!-- Attendance tab -->
+                    <div id="panel-attendance" style="display:none;">
+                        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
+                            <input type="date" id="att-date" class="form-control" style="max-width:180px;">
+                            <button class="btn btn-primary btn-sm" onclick="loadAttendanceForm()">Load Students</button>
+                            <button class="btn btn-ghost btn-sm" onclick="switchClsTab('attendance')">📊
+                                History</button>
+                        </div>
+                        <div id="att-student-list" style="margin-bottom:16px;"></div>
+                        <button id="att-submit-btn" class="btn btn-primary" style="display:none;"
+                            onclick="submitAttendance()">✓ Submit Attendance</button>
+                        <hr style="border-color:rgba(255,255,255,.08);margin:20px 0;">
+                        <h4 style="margin-bottom:12px;">📅 Attendance History</h4>
+                        <div id="att-history"></div>
+                        <hr style="border-color:rgba(255,255,255,.08);margin:20px 0;">
+                        <h4 style="margin-bottom:12px;">📊 Student Summary</h4>
+                        <div id="att-summary"></div>
+                    </div>
+                    <!-- Quizzes tab -->
+                    <div id="panel-cls-quizzes" style="display:none;">
+                        <div id="cls-quiz-list"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3D PREVIEW -->
+        <section id="section-preview3d" style="display:none; height: calc(100vh - 80px); padding: 0;">
+            <div class="explorer-layout" style="height: 100%; border-radius: 0; display: grid; grid-template-columns: 340px 1fr; overflow: hidden;">
+                <!-- ── Left panel ── -->
+                <aside class="left-panel" id="p3d-left-panel" style="background: rgba(10, 10, 28, 0.92); border-right: 1px solid rgba(99, 102, 241, 0.25); display: flex; flex-direction: column; overflow: hidden;">
+                    <div class="panel-header" style="padding: 16px 18px 12px; border-bottom: 1px solid rgba(99, 102, 241, 0.25); flex-shrink: 0;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <h2 style="font-size: 1rem; font-weight: 700; color: #c4b5fd;">🌐 3D Model Library</h2>
+                            <button id="p3d-panel-toggle" class="btn btn-ghost btn-sm" onclick="toggleP3DPanel()" style="display: none; padding: 4px 8px;">✕</button>
+                        </div>
+                        <div class="search-row" style="display: flex; gap: 8px;">
+                            <input id="p3d-search" class="search-input" placeholder="🔍  Search models..." autocomplete="off"
+                                style="flex: 1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 8px; padding: 7px 12px; color: #e2e8f0; font-size: .85rem; outline: none;">
+                        </div>
+                        <div class="filter-row" style="display: flex; gap: 8px; margin-top: 8px;">
+                            <select id="p3d-subject" class="filter-select" style="flex: 1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 8px; padding: 7px 10px; color: #e2e8f0; font-size: .82rem; outline: none; cursor: pointer;">
+                                <option value="">All Subjects</option>
+                                <option>Biology</option>
+                                <option>Astronomy</option>
+                                <option>Chemistry</option>
+                                <option>Physics</option>
+                                <option>Geography</option>
+                                <option>Geology</option>
+                                <option>Environmental Science</option>
+                            </select>
+                            <select id="p3d-difficulty" class="filter-select" style="flex: 1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 8px; padding: 7px 10px; color: #e2e8f0; font-size: .82rem; outline: none; cursor: pointer;">
+                                <option value="">All Levels</option>
+                                <option>Beginner</option>
+                                <option>Intermediate</option>
+                                <option>Advanced</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="model-count" id="p3d-model-count" style="font-size: .78rem; color: #64748b; padding: 8px 18px 0; flex-shrink: 0;">Loading models…</div>
+                    <div class="models-list" id="preview3d-grid" style="overflow-y: auto; flex: 1; padding: 10px 12px; scrollbar-width: thin; scrollbar-color: #3a3a6e transparent;">
+                        <div class="loading-msg" style="text-align: center; padding: 40px 20px; color: #64748b; font-size: .9rem;">⏳ Fetching models…</div>
+                    </div>
+                </aside>
+
+                <!-- ── Right panel – 3D viewer ── -->
+                <div class="viewer-panel" style="display: flex; flex-direction: column; overflow: hidden; position: relative; background: #06060f;">
+                    <!-- Toolbar -->
+                    <div class="viewer-toolbar" style="display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: rgba(10, 10, 28, .9); border-bottom: 1px solid rgba(99, 102, 241, 0.25); flex-shrink: 0; flex-wrap: wrap;">
+                        <button id="p3d-menu-toggle" class="btn btn-ghost btn-sm" onclick="toggleP3DPanel()" style="display: none; padding: 4px 10px;">☰</button>
+                        <div class="viewer-title" id="p3d-title" style="font-size: .95rem; font-weight: 700; color: #c4b5fd; flex: 1; min-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Select a model →</div>
+                        <button class="tb-btn" id="p3d-btn-axes" disabled title="Show XYZ axes">📐 Axes</button>
+                        <div class="tb-sep" style="width: 1px; height: 20px; background: rgba(99, 102, 241, 0.25); margin: 0 2px;"></div>
+                        <button class="tb-btn" id="p3d-btn-voice" disabled title="Voice explanation">🔊 Voice</button>
+                        <div class="tb-sep" style="width: 1px; height: 20px; background: rgba(99, 102, 241, 0.25); margin: 0 2px;"></div>
+                        <button class="tb-btn" id="p3d-btn-spin" disabled title="Toggle auto-rotation">🔄 Spin</button>
+                        <button class="tb-btn" id="p3d-btn-reset" disabled title="Reset camera">⟳ Reset</button>
+                        <button class="tb-btn" id="p3d-btn-fullscreen" disabled title="Fullscreen">⛶ Fullscreen</button>
+                    </div>
+
+                    <!-- Canvas -->
+                    <div class="canvas-area" style="flex: 1; position: relative; overflow: hidden;">
+                        <div id="p3d-canvas-wrap" style="width: 100%; height: 100%;">
+                            <!-- Three.js canvas will be injected here -->
+                        </div>
+
+                        <!-- Placeholder when no model selected -->
+                        <div class="viewer-placeholder" id="p3d-placeholder" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: #334155; transition: opacity .3s;">
+                            <div class="ph-icon" style="font-size: 5rem;">🔭</div>
+                            <div class="ph-title" style="font-size: 1.2rem; font-weight: 700; color: #475569;">Nothing Selected</div>
+                            <div class="ph-sub" style="font-size: .88rem; color: #334155;">Pick a model from the list to explore it in 3D</div>
+                        </div>
+
+                        <!-- Loading overlay -->
+                        <div id="p3d-loading" style="position: absolute; inset: 0; background: rgba(6, 6, 20, .85); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 20px; z-index: 20;">
+                            <div class="spinner-3d" style="width: 44px; height: 44px; border: 3px solid rgba(99, 102, 241, .2); border-top-color: #6366f1; border-radius: 50%; animation: spin .8s linear infinite;"></div>
+                            <div class="loading-model-name" id="p3d-load-txt" style="font-size: 1rem; font-weight: 600; color: #c4b5fd;">Loading…</div>
+                            <div class="progress-bar-wrap" style="width: 260px; height: 5px; background: rgba(255, 255, 255, .1); border-radius: 10px; overflow: hidden;">
+                                <div class="progress-bar-fill" id="p3d-progress-fill" style="height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6); border-radius: 10px; transition: width .25s ease; width:0%"></div>
+                            </div>
+                            <div class="loading-pct" id="p3d-progress-pct" style="font-size: .82rem; color: #64748b;">0%</div>
+                        </div>
+
+                        <!-- Voice speaking overlay -->
+                        <div id="p3d-voice-panel" style="position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%); z-index: 50; background: rgba(6, 6, 28, 0.92); border: 1px solid rgba(99, 102, 241, 0.45); border-radius: 16px; padding: 14px 20px; max-width: 560px; width: calc(100% - 48px); backdrop-filter: blur(16px); box-shadow: 0 8px 32px rgba(0, 0, 0, .5); display: none; flex-direction: column; gap: 10px; pointer-events: all;">
+                            <div class="voice-header" style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                                <div class="voice-title" style="font-size: .78rem; color: #6366f1; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 7px;">
+                                    <div class="voice-wave" style="display: flex; align-items: flex-end; gap: 2px; height: 14px;">
+                                        <span style="display: block; width: 3px; background: #6366f1; border-radius: 2px; height: 5px; animation: wave-bar 0.9s ease-in-out infinite;"></span>
+                                        <span style="display: block; width: 3px; background: #6366f1; border-radius: 2px; height: 10px; animation: wave-bar 0.9s ease-in-out infinite; animation-delay: 0.15s;"></span>
+                                        <span style="display: block; width: 3px; background: #6366f1; border-radius: 2px; height: 14px; animation: wave-bar 0.9s ease-in-out infinite; animation-delay: 0.3s;"></span>
+                                        <span style="display: block; width: 3px; background: #6366f1; border-radius: 2px; height: 10px; animation: wave-bar 0.9s ease-in-out infinite; animation-delay: 0.45s;"></span>
+                                        <span style="display: block; width: 3px; background: #6366f1; border-radius: 2px; height: 5px; animation: wave-bar 0.9s ease-in-out infinite; animation-delay: 0.6s;"></span>
+                                    </div>
+                                    🔊 AI Voice Explanation
+                                </div>
+                                <button class="voice-stop" onclick="_p3dVoiceStop()" style="background: rgba(239, 68, 68, .12); border: 1px solid rgba(239, 68, 68, .35); color: #f87171; border-radius: 8px; padding: 4px 12px; font-size: .78rem; cursor: pointer; transition: background .18s;">■ Stop</button>
+                            </div>
+                            <div id="p3d-voice-subtitle" style="font-size: .9rem; color: #e2e8f0; line-height: 1.6; min-height: 1.6em;">…</div>
+                            <div class="voice-progress-row" style="display: flex; align-items: center; gap: 10px;">
+                                <div class="voice-progress-bg" style="flex: 1; height: 3px; background: rgba(255, 255, 255, .1); border-radius: 3px; overflow: hidden;">
+                                    <div class="voice-progress-fill" id="p3d-voice-progress" style="height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6); border-radius: 3px; transition: width .4s ease; width:0%"></div>
+                                </div>
+                                <span class="voice-counter" id="p3d-voice-counter" style="font-size: .72rem; color: #64748b; white-space: nowrap;">0 / 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Info panel -->
+                    <div class="info-panel" id="p3d-info-panel" style="padding: 14px 18px; background: rgba(10, 10, 28, .9); border-top: 1px solid rgba(99, 102, 241, 0.25); flex-shrink: 0; display: none;">
+                        <div class="info-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+                            <div class="info-item"><label style="font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #64748b; display: block; margin-bottom: 2px;">Subject</label><span id="p3d-i-subject" style="font-size: .88rem; color: #e2e8f0;">—</span></div>
+                            <div class="info-item"><label style="font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #64748b; display: block; margin-bottom: 2px;">Difficulty</label><span id="p3d-i-diff" style="font-size: .88rem; color: #e2e8f0;">—</span></div>
+                            <div class="info-item"><label style="font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #64748b; display: block; margin-bottom: 2px;">File size</label><span id="p3d-i-size" style="font-size: .88rem; color: #e2e8f0;">—</span></div>
+                        </div>
+                        <div class="info-desc" id="p3d-i-desc" style="margin-top: 10px; font-size: .85rem; color: #94a3b8; line-height: 1.5;"></div>
+                        <!-- AR Launch Bar -->
+                        <div class="ar-launch-bar" style="margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <button class="btn-ar-launch" id="p3d-btn-ar-launch" onclick="_p3dOpenAR()" style="display: flex; align-items: center; gap: 7px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none; color: #fff; padding: 9px 20px; border-radius: 24px; cursor: pointer; font-size: .88rem; font-weight: 700; transition: all .2s; box-shadow: 0 4px 16px rgba(99, 102, 241, .4);">
+                                🔮 View in AR
+                            </button>
+                            <button class="btn-ar-print" onclick="window.open('../student/ar-target.html','_blank')" style="background: transparent; border: 1px solid rgba(139, 92, 246, .4); color: #7c3aed; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: .82rem; transition: all .18s;">
+                                🖨️ Print AR Card
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tips bar -->
+                    <div class="tips-bar" style="padding: 6px 18px; background: rgba(99, 102, 241, .07); border-top: 1px solid rgba(99, 102, 241, .12); font-size: .75rem; color: #4b5563; display: flex; gap: 14px; flex-wrap: wrap;">
+                        <span>Left-drag to rotate</span>
+                        <span>Right-drag to pan</span>
+                        <span>Scroll to zoom</span>
+                        <span>Double-click to focus</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ATTENDANCE -->
+        <section id="section-attendance" style="display:none;">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h1>📅 Attendance</h1>
+                    <p>Mark and track daily student attendance</p>
+                </div>
+            </div>
+            <div class="glass" style="padding:24px;border-radius:var(--radius);margin-bottom:20px;">
+                <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;">
+                    <div class="form-group" style="flex:1;min-width:200px;margin-bottom:0;">
+                        <label class="form-label">Select Classroom</label>
+                        <select id="attendance-classroom" class="form-control" onchange="loadAttendanceData()">
+                            <option value="">-- Choose Classroom --</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex:1;min-width:200px;margin-bottom:0;">
+                        <label class="form-label">Date</label>
+                        <input type="date" id="attendance-date" class="form-control" onchange="loadAttendanceData()">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveAttendance()" id="save-attendance-btn" disabled>
+                        💾 Save Attendance
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass" style="padding:20px;border-radius:var(--radius);">
+                <div id="attendance-list">
+                    <div class="empty-state">
+                        <div class="empty-icon">📅</div>
+                        <h3>No classroom selected</h3>
+                        <p style="color:var(--text-muted);">Please select a classroom and date to mark attendance.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ANALYTICS -->
+        <section id="section-analytics" style="display:none;">
+            <div class="page-header">
+                <h1>📊 Analytics</h1>
+                <p>Track class performance and student progress</p>
+            </div>
+            <div id="analytics-content">
+                <div class="loading-wrapper">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Upload Textbook Modal -->
+    <div class="modal-overlay" id="upload-tb-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Upload Textbook PDF</h3><button class="modal-close"
+                    onclick="closeModal('upload-tb-modal')">✕</button>
+            </div>
+            <form id="upload-tb-form" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-group"><label class="form-label">Title *</label><input type="text" id="tb-title"
+                        class="form-control" required></div>
+                <div class="form-group"><label class="form-label">PDF File *</label><input type="file" id="tb-file"
+                        class="form-control" accept=".pdf" required></div>
+                <div class="grid-2">
+                    <div class="form-group"><label class="form-label">Subject</label><input type="text" id="tb-subject"
+                            class="form-control" placeholder="e.g. Biology"></div>
+                    <div class="form-group"><label class="form-label">Grade</label><input type="text" id="tb-grade"
+                            class="form-control" placeholder="e.g. Grade 10"></div>
+                </div>
+                <div
+                    style="padding:12px;background:rgba(99,102,241,0.1);border-radius:var(--radius-sm);border:1px solid rgba(99,102,241,0.2);font-size:.875rem;color:var(--indigo-light);">
+                    ⚡ AI will automatically extract and structure your textbook into chapters, topics, and subtopics.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('upload-tb-modal')">Cancel</button>
+                    <button type="submit" id="tb-upload-btn" class="btn btn-primary">Upload & Process</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Generate Quiz Modal -->
+    <div class="modal-overlay" id="gen-quiz-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Generate Quiz with AI</h3><button class="modal-close"
+                    onclick="closeModal('gen-quiz-modal')">✕</button>
+            </div>
+            <form id="gen-quiz-form" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-group"><label class="form-label">Quiz Title</label><input type="text" id="q-title"
+                        class="form-control" placeholder="e.g. Ch5 Plant Cells Quiz"></div>
+                <div class="form-group"><label class="form-label">Textbook (for context)</label>
+                    <select id="q-textbook" class="form-control"
+                        onchange="onTbChange('q-textbook','q-chapter','q-topic')">
+                        <option value="">None</option>
+                    </select>
+                </div>
+                <div class="form-group" id="q-chapter-group" style="display:none;">
+                    <label class="form-label">Chapter / Topic <span style="color:#6366f1;font-size:.75rem;">from
+                            textbook</span></label>
+                    <select id="q-chapter" class="form-control" onchange="onChapterChange('q-chapter','q-topic')">
+                        <option value="">-- Select Chapter --</option>
+                    </select>
+                </div>
+                <div class="form-group"><label class="form-label">Topic *</label><input type="text" id="q-topic"
+                        class="form-control" placeholder="e.g. Photosynthesis" required></div>
+                <div class="grid-2">
+                    <div class="form-group"><label class="form-label">Question Type</label>
+                        <select id="q-type" class="form-control">
+                            <option value="mcq">MCQ</option>
+                            <option value="true_false">True / False</option>
+                            <option value="short_answer">Short Answer</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label class="form-label">Difficulty</label>
+                        <select id="q-diff" class="form-control">
+                            <option value="easy">Easy</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="hard">Hard</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group"><label class="form-label">No. of Questions</label><input type="number"
+                            id="q-count" class="form-control" value="10" min="3" max="30"></div>
+                    <div class="form-group"><label class="form-label">Marks per Question</label><input type="number"
+                            id="q-marks" class="form-control" value="1" min="1"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('gen-quiz-modal')">Cancel</button>
+                    <button type="submit" id="gen-quiz-btn" class="btn btn-primary">✨ Generate Quiz</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Generate Worksheet Modal -->
+    <div class="modal-overlay" id="gen-ws-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Generate Worksheet</h3><button class="modal-close"
+                    onclick="closeModal('gen-ws-modal')">✕</button>
+            </div>
+            <form id="gen-ws-form" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-group"><label class="form-label">Textbook</label><select id="ws-tb"
+                        class="form-control" onchange="onTbChange('ws-tb','ws-chapter','ws-topic')">
+                        <option value="">None</option>
+                    </select></div>
+                <div class="form-group" id="ws-chapter-group" style="display:none;">
+                    <label class="form-label">Chapter / Topic <span style="color:#6366f1;font-size:.75rem;">from
+                            textbook</span></label>
+                    <select id="ws-chapter" class="form-control" onchange="onChapterChange('ws-chapter','ws-topic')">
+                        <option value="">-- Select Chapter --</option>
+                    </select>
+                </div>
+                <div class="form-group"><label class="form-label">Topic *</label><input type="text" id="ws-topic"
+                        class="form-control" required placeholder="e.g. Newton's Laws"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('gen-ws-modal')">Cancel</button>
+                    <button type="submit" id="gen-ws-btn" class="btn btn-primary">✨ Generate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Generate Flashcard Modal -->
+    <div class="modal-overlay" id="gen-fc-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Generate Flashcards</h3><button class="modal-close"
+                    onclick="closeModal('gen-fc-modal')">✕</button>
+            </div>
+            <form id="gen-fc-form" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-group"><label class="form-label">Textbook</label><select id="fc-tb"
+                        class="form-control" onchange="onTbChange('fc-tb','fc-chapter','fc-topic')">
+                        <option value="">None</option>
+                    </select></div>
+                <div class="form-group" id="fc-chapter-group" style="display:none;">
+                    <label class="form-label">Chapter / Topic <span style="color:#6366f1;font-size:.75rem;">from
+                            textbook</span></label>
+                    <select id="fc-chapter" class="form-control" onchange="onChapterChange('fc-chapter','fc-topic')">
+                        <option value="">-- Select Chapter --</option>
+                    </select>
+                </div>
+                <div class="form-group"><label class="form-label">Topic *</label><input type="text" id="fc-topic"
+                        class="form-control" required placeholder="e.g. Cell Biology"></div>
+                <div class="form-group">
+                    <label class="form-label">Assign to Classroom <span style="font-size:.75rem;color:var(--text-muted);">(Optional)</span></label>
+                    <select id="fc-classroom" class="form-control">
+                        <option value="">None</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('gen-fc-modal')">Cancel</button>
+                    <button type="submit" id="gen-fc-btn" class="btn btn-primary">✨ Generate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Classroom Modal -->
+    <div class="modal-overlay" id="create-cls-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Create Classroom</h3><button class="modal-close"
+                    onclick="closeModal('create-cls-modal')">✕</button>
+            </div>
+            <form id="create-cls-form" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-group"><label class="form-label">Class Name *</label><input type="text" id="cls-name"
+                        class="form-control" required placeholder="e.g. Biology 10A"></div>
+                <div class="grid-2">
+                    <div class="form-group"><label class="form-label">Subject</label><input type="text" id="cls-subject"
+                            class="form-control" placeholder="Biology"></div>
+                    <div class="form-group"><label class="form-label">Grade</label><input type="text" id="cls-grade"
+                            class="form-control" placeholder="Grade 10"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('create-cls-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Classroom</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div class="modal-overlay" id="add-student-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Add Student</h3><button class="modal-close"
+                    onclick="closeModal('add-student-modal')">✕</button>
+            </div>
+            <form id="add-student-form" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-group"><label class="form-label">Student Name *</label><input type="text" id="st-name"
+                        class="form-control" required></div>
+                <div class="form-group"><label class="form-label">Email *</label><input type="email" id="st-email"
+                        class="form-control" required></div>
+                <div class="form-group"><label class="form-label">Grade *</label><input type="text" id="st-grade"
+                        class="form-control" required placeholder="e.g. Grade 10"></div>
+                <div class="form-group"><label class="form-label">Password *</label><input type="password" id="st-pwd"
+                        class="form-control" required placeholder="Min 6 characters"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('add-student-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Textbook Detail Modal -->
+    <div class="modal-overlay" id="tb-detail-modal">
+        <div class="modal" style="max-width:800px;">
+            <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 class="modal-title" id="tb-detail-title">Textbook Structure</h3>
+                <div style="display:flex;gap:8px;">
+                    <button id="tb-edit-btn" class="btn btn-ghost btn-sm" onclick="toggleEditStructure()"
+                        style="display:none;">✏️ Edit</button>
+                    <button class="modal-close" onclick="closeModal('tb-detail-modal')">✕</button>
+                </div>
+            </div>
+            <div class="modal-body" id="tb-detail-content" style="max-height:65vh;overflow-y:auto;padding:20px;"></div>
+            <div class="modal-footer" id="tb-edit-footer" style="display:none;">
+                <button class="btn btn-ghost" onclick="cancelEditStructure()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveStructure()">💾 Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz Questions Modal -->
+    <div class="modal-overlay" id="quiz-questions-modal">
+        <div class="modal" style="max-width:800px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="quiz-questions-title">Quiz Questions</h3>
+                <button class="modal-close" onclick="closeModal('quiz-questions-modal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="quiz-questions-container" style="max-height:60vh;overflow-y:auto;padding-right:8px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Worksheet View Modal -->
+    <div class="modal-overlay" id="ws-view-modal">
+        <div class="modal" style="max-width:740px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="ws-view-title">Worksheet</h3>
+                <button class="modal-close" onclick="closeModal('ws-view-modal')">✕</button>
+            </div>
+            <div class="modal-body" id="ws-view-content" style="max-height:65vh;overflow-y:auto;padding:20px;"></div>
+        </div>
+    </div>
+
+    <!-- Flashcard View Modal -->
+    <div class="modal-overlay" id="fc-view-modal">
+        <div class="modal" style="max-width:680px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="fc-view-title">Flashcards</h3>
+                <button class="modal-close" onclick="closeModal('fc-view-modal')">✕</button>
+            </div>
+            <div class="modal-body" style="padding:20px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <button class="btn btn-ghost btn-sm" onclick="fcNav(-1)">← Prev</button>
+                    <span id="fc-counter" style="font-size:.85rem;color:var(--text-muted);">1 / 1</span>
+                    <button class="btn btn-ghost btn-sm" onclick="fcNav(1)">Next →</button>
+                </div>
+                <!-- Flip card -->
+                <div id="fc-card" onclick="flipCard()" style="cursor:pointer;perspective:800px;height:200px;">
+                    <div id="fc-inner"
+                        style="position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d;">
+                        <div style="position:absolute;inset:0;backface-visibility:hidden;background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;font-size:1.1rem;font-weight:600;"
+                            id="fc-front"></div>
+                        <div style="position:absolute;inset:0;backface-visibility:hidden;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;font-size:.95rem;color:#86efac;transform:rotateY(180deg);"
+                            id="fc-back"></div>
+                    </div>
+                </div>
+                <p style="text-align:center;margin-top:10px;font-size:.78rem;color:var(--text-muted);">Click card to
+                    flip</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Classroom Modal -->
+    <div class="modal-overlay" id="edit-cls-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Edit Classroom</h3>
+                <button class="modal-close" onclick="closeModal('edit-cls-modal')">✕</button>
+            </div>
+            <form id="edit-cls-form" style="display:flex;flex-direction:column;gap:14px;padding:20px;">
+                <div class="form-group"><label class="form-label">Class Name *</label><input type="text"
+                        id="edit-cls-name" class="form-control" required></div>
+                <div class="grid-2">
+                    <div class="form-group"><label class="form-label">Subject</label><input type="text"
+                            id="edit-cls-subject" class="form-control"></div>
+                    <div class="form-group"><label class="form-label">Grade</label><input type="text"
+                            id="edit-cls-grade" class="form-control"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('edit-cls-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assign Quiz Modal -->
+    <div class="modal-overlay" id="assign-quiz-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Assign Quiz to Classroom</h3>
+                <button class="modal-close" onclick="closeModal('assign-quiz-modal')">✕</button>
+            </div>
+            <div style="padding:20px;">
+                <p style="margin-bottom:16px;color:var(--text-secondary);font-size:.9rem;">Quiz: <strong id="assign-quiz-title" style="color:var(--indigo-light);"></strong></p>
+                <div class="form-group">
+                    <label class="form-label">Select Classroom</label>
+                    <select id="assign-classroom" class="form-control">
+                        <option value="">None (Unassign)</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('assign-quiz-modal')">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="assignQuiz()">Assign Quiz</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../../js/api.js"></script>
+    <!-- 3D viewer module (uses Three.js r160 ES modules via the importmap above) -->
+    <script type="module" src="3d-viewer.js"></script>
+    <script>
+        // Mobile sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', (e) => {
+            const sidebar = document.getElementById('sidebar');
+            const toggle = document.querySelector('.mobile-menu-toggle');
+            if (window.innerWidth <= 900 && sidebar.classList.contains('open') && 
+                !sidebar.contains(e.target) && !toggle.contains(e.target)) {
+                sidebar.classList.remove('open');
+            }
+        });
+        
+        // 3D panel toggle for mobile
+        function toggleP3DPanel() {
+            document.getElementById('p3d-left-panel').classList.toggle('p3d-panel-hidden');
+        }
+        
+        const currentUser = requireAuth(["teacher"]);
+        if (!currentUser) {
+            alert("Access denied. You must be logged in as a teacher.");
+            window.location.href = "/login.html";
+        }
+        console.log("Current user:", currentUser);
+        renderSidebarUser();
+        let currentClassroomId = null;
+
+        function showSection(name, el) {
+            document.querySelectorAll("main > section").forEach(s => s.style.display = "none");
+            document.getElementById(`section-${name}`).style.display = "block";
+            document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+            if (el) el.classList.add("active");
+            if (name === "overview") loadOverview();
+            if (name === "textbooks") loadTextbooks();
+            if (name === "quizzes") loadQuizzes();
+            if (name === "worksheets") loadWorksheets();
+            if (name === "flashcards") loadFlashcards();
+            if (name === "classrooms") loadClassrooms();
+            if (name === "attendance") loadAttendanceTab();
+            if (name === "preview3d") loadPreview3D();
+            if (name === "analytics") loadAnalytics();
+        }
+
+        async function loadOverview() {
+            try {
+                // Use enhanced API method
+                const data = await API.getTeacherAnalytics();
+                
+                document.getElementById("s-textbooks").textContent = data.total_textbooks || 0;
+                document.getElementById("s-quizzes").textContent = data.total_quizzes || 0;
+                document.getElementById("s-students").textContent = data.total_students || 0;
+                document.getElementById("s-avg").textContent = (data.average_score || 0) + "%";
+                
+                const list = document.getElementById("quiz-perf-list");
+                if (!data.quiz_stats?.length) { 
+                    list.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">📋</div>
+                            <h3>No quizzes yet</h3>
+                            <p style="color: var(--text-muted); margin-top: 8px;">Generate your first AI quiz to see performance stats!</p>
+                            <button class="btn btn-primary btn-sm" onclick="openModal('gen-quiz-modal')" style="margin-top: 16px;">
+                                ✨ Generate Quiz
+                            </button>
+                        </div>`; 
+                    return; 
+                }
+                
+                // Enhanced table with weak topics highlighting
+                list.innerHTML = `
+                    <div style="margin-bottom: 20px;">
+                        <h4 style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 12px;">
+                            📊 Quiz Performance Overview
+                        </h4>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Quiz</th>
+                                        <th>Attempts</th>
+                                        <th>Avg Score</th>
+                                        <th>Pass Rate</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.quiz_stats.map(q => `
+                                        <tr>
+                                            <td>${q.title}</td>
+                                            <td>${q.attempt_count}</td>
+                                            <td style="color: ${q.avg_score >= 70 ? 'var(--emerald)' : q.avg_score >= 50 ? 'var(--amber)' : 'var(--rose)'}">
+                                                ${q.avg_score}%
+                                            </td>
+                                            <td>${q.pass_rate}%</td>
+                                        </tr>
+                                    `).join("")}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    ${data.weak_topics?.length ? `
+                        <div style="padding: 16px; background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); border-radius: var(--radius); margin-top: 16px;">
+                            <h4 style="font-size: 0.9rem; margin-bottom: 12px;">⚠️ Topics Needing Attention</h4>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                ${data.weak_topics.map(t => `<span class="badge-diff advanced">${t}</span>`).join("")}
+                            </div>
+                        </div>
+                    ` : ''}
+                `;
+            } catch (e) { 
+                console.error("Failed to load analytics:", e);
+                toast("Failed to load analytics", "error"); 
+            }
+        }
+
+        // Cache for textbook selects to avoid repeated API calls
+        let textbookOptionsCache = null;
+        let _tbStructureCache = {};   // textbook_id -> structure (for chapter dropdowns)
+        let classroomOptionsCache = null;
+
+        // Assign quiz modal
+        let currentAssignQuizId = null;
+        async function openAssignQuizModal(quizId, quizTitle) {
+            currentAssignQuizId = quizId;
+            document.getElementById("assign-quiz-title").textContent = quizTitle;
+            const select = document.getElementById("assign-classroom");
+            select.innerHTML = '<option value="">Loading...</option>';
+            openModal("assign-quiz-modal");
+            try {
+                const classes = await api.get("/classroom/list");
+                const opts = classes.map(c => `<option value="${c._id}">${c.name}</option>`).join("");
+                select.innerHTML = '<option value="">None (Unassign)</option>' + opts;
+            } catch (e) {
+                select.innerHTML = '<option value="">Failed to load</option>';
+            }
+        }
+
+        async function openGenFcModal() {
+            const select = document.getElementById("fc-classroom");
+            select.innerHTML = '<option value="">Loading...</option>';
+            openModal("gen-fc-modal");
+            try {
+                const classes = await api.get("/classroom/list");
+                const opts = classes.map(c => `<option value="${c._id}">${c.name}</option>`).join("");
+                select.innerHTML = '<option value="">None (Unassigned)</option>' + opts;
+            } catch (e) {
+                select.innerHTML = '<option value="">Failed to load</option>';
+            }
+        }
+
+        async function assignQuiz() {
+            const classroomId = document.getElementById("assign-classroom").value;
+            try {
+                await api.post(`/quiz/${currentAssignQuizId}/assign`, { classroom_id: classroomId });
+                toast(classroomId ? "Quiz assigned!" : "Quiz unassigned", "success");
+                closeModal("assign-quiz-modal");
+                loadQuizzes();
+            } catch (e) {
+                toast(e.message, "error");
+            }
+        }
+
+        // Populate textbook selects
+        async function loadTextbookSelects() {
+            try {
+                if (textbookOptionsCache) {
+                    ["q-textbook", "ws-tb", "fc-tb"].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.innerHTML = `<option value="">None</option>${textbookOptionsCache}`;
+                    });
+                    return;
+                }
+
+                const books = await api.get("/textbook/list");
+                const opts = books.map(b => `<option value="${b._id}">${b.title}</option>`).join("");
+                textbookOptionsCache = opts;
+
+                // Pre-cache structures so chapter dropdowns populate instantly
+                books.forEach(b => {
+                    if (b.structure) _tbStructureCache[b._id] = b.structure;
+                });
+
+                ["q-textbook", "ws-tb", "fc-tb"].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerHTML = `<option value="">None</option>${opts}`;
+                });
+            } catch (e) {
+                console.error("Failed to load textbooks:", e);
+                ["q-textbook", "ws-tb", "fc-tb"].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerHTML = `<option value="">None</option>`;
+                });
+            }
+        }
+
+        // Called when teacher picks a textbook — populate chapter dropdown
+        async function onTbChange(tbSelectId, chapterSelectId, topicInputId) {
+            const tbId = document.getElementById(tbSelectId)?.value;
+            const chapterGroup = document.getElementById(chapterSelectId + "-group");
+            const chapterSel = document.getElementById(chapterSelectId);
+
+            // Hide chapter group if no textbook chosen
+            if (!tbId) {
+                if (chapterGroup) chapterGroup.style.display = "none";
+                if (chapterSel) chapterSel.innerHTML = `<option value="">-- Select Chapter --</option>`;
+                return;
+            }
+
+            // Fetch structure (use cache if available)
+            let structure = _tbStructureCache[tbId];
+            if (!structure) {
+                try {
+                    const tb = await api.get(`/textbook/${tbId}`);
+                    structure = tb.structure || { chapters: [] };
+                    _tbStructureCache[tbId] = structure;
+                } catch (e) {
+                    console.error("Failed to load textbook structure:", e);
+                    return;
+                }
+            }
+
+            const chapters = structure.chapters || [];
+            if (!chapters.length) return;
+
+            // Build options: group by chapter, list topics underneath
+            let html = `<option value="">-- Select Chapter --</option>`;
+            chapters.forEach((ch, ci) => {
+                const chTitle = ch.title || ch.name || `Chapter ${ci + 1}`;
+                html += `<optgroup label="${chTitle}">`;
+                const topics = ch.topics || ch.subtopics || [];
+                if (topics.length) {
+                    topics.forEach(t => {
+                        const tTitle = t.title || t.name || t;
+                        html += `<option value="${tTitle}">${tTitle}</option>`;
+                    });
+                } else {
+                    html += `<option value="${chTitle}">${chTitle} (whole chapter)</option>`;
+                }
+                html += `</optgroup>`;
+            });
+
+            if (chapterSel) chapterSel.innerHTML = html;
+            if (chapterGroup) chapterGroup.style.display = "block";
+        }
+
+        // Called when teacher picks a chapter/topic — auto-fill the topic text field
+        function onChapterChange(chapterSelectId, topicInputId) {
+            const val = document.getElementById(chapterSelectId)?.value;
+            const topicInput = document.getElementById(topicInputId);
+            if (val && topicInput) topicInput.value = val;
+        }
+
+        async function loadTextbooks() {
+            const container = document.getElementById("tb-list");
+            container.innerHTML = `<div class="loading-wrapper" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+            try {
+                const books = await api.get("/textbook/list");
+                if (!books.length) { container.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📗</div><h3>No textbooks yet</h3><p>Upload your first PDF</p></div>`; return; }
+                container.innerHTML = books.map(b => `
+        <div class="glass" style="padding:20px;border-radius:var(--radius);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+            <h3 style="font-size:.95rem">${b.title}</h3>
+            <span class="badge badge-${b.status === 'ready' ? 'emerald' : b.status === 'processing' ? 'amber' : 'rose'}">${b.status}</span>
+          </div>
+          <p style="font-size:.8rem;color:var(--text-secondary);margin-bottom:12px;">${b.subject} · ${b.grade || ''} · v${b.version || 1}</p>
+          <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:14px;">${fmtDate(b.created_at)}</div>
+          <button class="btn btn-ghost btn-sm" onclick="viewTextbook('${b._id}','${b.title}')">📑 View Structure</button>
+        </div>`).join("");
+            } catch (e) { toast("Failed to load textbooks", "error"); }
+        }
+
+
+        async function loadQuizzes() {
+            try {
+                await loadTextbookSelects();
+            } catch (e) {
+                console.error("Error in loadTextbookSelects:", e);
+            }
+            const container = document.getElementById("quiz-list");
+            container.innerHTML = `<div class="loading-wrapper" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+            try {
+                const quizzes = await api.get("/quiz/list");
+                if (!quizzes.length) {
+                    container.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🧪</div><h3>No quizzes yet</h3></div>`;
+                    return;
+                }
+                container.innerHTML = quizzes.map(q => `
+        <div class="glass" style="padding:20px;border-radius:var(--radius);">
+          <h3 style="font-size:.95rem;margin-bottom:8px;">${q.title}</h3>
+          <p style="font-size:.8rem;color:var(--text-secondary);margin-bottom:10px;">📌 ${q.topic}</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+            <span class="badge badge-${q.difficulty === 'easy' ? 'emerald' : q.difficulty === 'hard' ? 'rose' : 'amber'}">${q.difficulty}</span>
+            <span class="badge badge-indigo">${q.question_type}</span>
+            <span class="badge badge-purple">${q.questions?.length || 0} Qs</span>
+            <span class="badge badge-cyan">${q.total_marks} marks</span>
+            ${q.classroom_id ? '<span class="badge badge-emerald">✓ Assigned</span>' : '<span class="badge badge-amber">Not Assigned</span>'}
+          </div>
+          <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;">
+            <div style="font-size:.78rem;color:var(--text-muted);">${fmtDate(q.created_at)}</div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="viewQuizQuestions('${q._id}')">👁️ View</button>
+              <button class="btn btn-primary btn-sm" onclick="openAssignQuizModal('${q._id}', '${q.title}')">📌 Assign</button>
+            </div>
+          </div>
+        </div>`).join("");
+            } catch (e) {
+                console.error("Failed to load quizzes:", e);
+                toast("Failed to load quizzes: " + e.message, "error");
+            }
+        }
+
+        async function loadWorksheets() {
+            try { await loadTextbookSelects(); } catch (e) { }
+            const container = document.getElementById("ws-list");
+            container.innerHTML = `<div class="loading-wrapper" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+            try {
+                const items = await api.get("/worksheet/list");
+                if (!items.length) {
+                    container.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📝</div><h3>No worksheets yet</h3></div>`;
+                    return;
+                }
+                container.innerHTML = items.map(w => `
+        <div class="glass" style="padding:20px;border-radius:var(--radius);">
+          <h3 style="font-size:.95rem;margin-bottom:8px;">${w.title}</h3>
+          <p style="font-size:.8rem;color:var(--text-secondary);margin-bottom:12px;">📌 ${w.topic}</p>
+          <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:14px;">${fmtDate(w.created_at)}</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost btn-sm" onclick="viewWorksheet('${w._id}','${w.title}')">📋 View</button>
+            <a href="javascript:void(0)" onclick="exportWorksheet('${w._id}')" class="btn btn-ghost btn-sm">📥 Export PDF</a>
+          </div>
+        </div>`).join("");
+            } catch (e) { toast("Failed to load worksheets: " + e.message, "error"); }
+        }
+
+        async function viewWorksheet(id, title) {
+            document.getElementById("ws-view-title").textContent = title;
+            const content = document.getElementById("ws-view-content");
+            content.innerHTML = `<div class="loading-wrapper"><div class="spinner"></div></div>`;
+            openModal("ws-view-modal");
+            try {
+                const ws = await api.get(`/worksheet/${id}`);
+                const sections = ws.sections || [];
+                if (!sections.length) { content.innerHTML = `<p style="color:var(--text-secondary);">No content available.</p>`; return; }
+                content.innerHTML = sections.map(s => `
+        <div style="margin-bottom:24px;">
+          <div style="font-weight:700;color:var(--indigo-light);padding:8px 12px;background:rgba(99,102,241,.1);border-radius:var(--radius-sm);margin-bottom:12px;">📌 ${s.title}</div>
+          ${(s.questions || []).map((q, i) => `
+            <div style="padding:10px 0 10px 12px;border-left:2px solid rgba(99,102,241,.25);margin-bottom:8px;">
+              <div style="font-size:.9rem;margin-bottom:4px;"><strong>${q.id || i + 1}.</strong> ${q.question}</div>
+              ${q.type === 'fill_blank' ? `<div style="color:var(--text-muted);font-size:.8rem;margin-left:16px;">( Fill in the blank )</div>` : ''}
+            </div>`).join('')}
+        </div>`).join("");
+            } catch (e) { content.innerHTML = `<p style="color:var(--rose);">Failed to load: ${e.message}</p>`; }
+        }
+
+        async function loadFlashcards() {
+            try { await loadTextbookSelects(); } catch (e) { }
+            const container = document.getElementById("fc-list");
+            container.innerHTML = `<div class="loading-wrapper" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+            try {
+                const items = await api.get("/flashcard/list");
+                if (!items.length) {
+                    container.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🃏</div><h3>No flashcard decks yet</h3></div>`;
+                    return;
+                }
+                container.innerHTML = items.map(f => `
+        <div class="glass" style="padding:20px;border-radius:var(--radius);">
+          <div style="font-size:28px;margin-bottom:10px;">🃏</div>
+          <h3 style="font-size:.95rem;margin-bottom:6px;">${f.topic}</h3>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:12px;">
+            <span class="badge badge-purple">${f.flashcard_count || f.flashcards?.length || 0} cards</span>
+            <button class="btn btn-ghost btn-sm" onclick="viewFlashcardDeck('${f._id}','${f.topic}')">View Cards</button>
+          </div>
+        </div>`).join("");
+            } catch (e) { toast("Failed to load flashcards: " + e.message, "error"); }
+        }
+
+        /* ─── Flashcard deck viewer ────────────────── */
+        let _fcCards = [], _fcIdx = 0, _fcFlipped = false;
+
+        async function viewFlashcardDeck(id, topic) {
+            document.getElementById("fc-view-title").textContent = "🃏 " + topic;
+            openModal("fc-view-modal");
+            _fcCards = [];
+            _fcIdx = 0;
+            document.getElementById("fc-front").textContent = "Loading…";
+            document.getElementById("fc-back").textContent = "";
+            document.getElementById("fc-counter").textContent = "...";
+            try {
+                const deck = await api.get(`/flashcard/${id}`);
+                _fcCards = deck.flashcards || [];
+                if (!_fcCards.length) { document.getElementById("fc-front").textContent = "No cards in this deck."; return; }
+                _showFcCard();
+            } catch (e) { document.getElementById("fc-front").textContent = "Failed to load deck."; }
+        }
+
+        function _showFcCard() {
+            const card = _fcCards[_fcIdx];
+            _fcFlipped = false;
+            document.getElementById("fc-inner").style.transform = "rotateY(0)";
+            document.getElementById("fc-front").textContent = card.term || card.front || card.question || "";
+            document.getElementById("fc-back").textContent = card.definition || card.back || card.answer || "";
+            document.getElementById("fc-counter").textContent = `${_fcIdx + 1} / ${_fcCards.length}`;
+        }
+
+        function fcNav(dir) {
+            _fcIdx = Math.max(0, Math.min(_fcCards.length - 1, _fcIdx + dir));
+            _showFcCard();
+        }
+
+        function flipCard() {
+            _fcFlipped = !_fcFlipped;
+            document.getElementById("fc-inner").style.transform = _fcFlipped ? "rotateY(180deg)" : "rotateY(0)";
+        }
+
+        async function loadClassrooms() {
+            const container = document.getElementById("cls-list");
+            document.getElementById("classroom-detail").style.display = "none";
+            container.innerHTML = `<div class="loading-wrapper" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+            try {
+                const classes = await api.get("/classroom/list");
+                if (!classes.length) { container.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🏫</div><h3>No classrooms yet</h3></div>`; return; }
+                container.innerHTML = classes.map(c => `
+        <div class="glass" style="padding:20px;border-radius:var(--radius);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+            <div style="font-size:28px;">🏫</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-ghost btn-sm" onclick='event.stopPropagation();deleteClassroom("${c._id}","${c.name}")'>🗑</button>
+            </div>
+          </div>
+          <h3 style="font-size:1rem;margin-bottom:4px;cursor:pointer;" onclick="openClassroom('${c._id}','${c.name}')">${c.name}</h3>
+          <p style="font-size:.8rem;color:var(--text-secondary);">${c.subject} · ${c.grade || ''}</p>
+          <p style="font-size:.8rem;color:var(--text-muted);margin-top:8px;">👥 ${c.students?.length || 0} students · ${fmtDate(c.created_at)}</p>
+          <button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="openClassroom('${c._id}','${c.name}')">Open →</button>
+        </div>`).join("");
+            } catch (e) { toast("Failed to load classrooms", "error"); }
+        }
+
+        async function deleteClassroom(id, name) {
+            if (!confirm(`Delete classroom "${name}"? This will also erase all attendance records.`)) return;
+            try { await api.delete(`/classroom/${id}`); toast("Classroom deleted", "success"); loadClassrooms(); }
+            catch (e) { toast(e.message, "error"); }
+        }
+
+        let _currentClsData = null; // full classroom object for current detail view
+
+        async function openClassroom(id, name) {
+            currentClassroomId = id;
+            document.getElementById("cls-detail-title").textContent = "🏫 " + name;
+            document.getElementById("classroom-detail").style.display = "block";
+            document.getElementById("students-list").innerHTML = `<div class="loading-wrapper"><div class="spinner"></div></div>`;
+            try {
+                const cls = await api.get(`/classroom/${id}`);
+                _currentClsData = cls;
+                const students = cls.student_details || [];
+                document.getElementById("students-list").innerHTML = students.length
+                    ? `<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Email</th><th>Actions</th></tr></thead><tbody>${students.map(s => `<tr><td>${s.name}</td><td>${s.email}</td><td><button class="btn btn-danger btn-sm" onclick="removeStudent('${s._id}')">Remove</button></td></tr>`).join("")}</tbody></table></div>`
+                    : `<div class="empty-state"><div class="empty-icon">👥</div><h3>No students yet</h3></div>`;
+            } catch (e) { toast("Failed to load classroom", "error"); }
+            switchClsTab("students");
+            // Set today as default attendance date
+            document.getElementById("att-date").valueAsDate = new Date();
+            document.getElementById("classroom-detail").scrollIntoView({ behavior: "smooth" });
+        }
+
+        async function removeStudent(studentId) {
+            if (!confirm("Remove this student?")) return;
+            try {
+                await api.delete(`/classroom/${currentClassroomId}/remove/${studentId}`);
+                toast("Student removed", "success");
+                openClassroom(currentClassroomId, _currentClsData?.name || "");
+            } catch (e) { toast(e.message, "error"); }
+        }
+
+        function switchClsTab(tab) {
+            ["students", "attendance", "quizzes"].forEach(t => {
+                document.getElementById(`panel-${t === 'quizzes' ? 'cls-quizzes' : t}`).style.display = t === tab ? "" : "none";
+                document.getElementById(`tab-${t === 'quizzes' ? 'cls-quizzes' : t}`).classList.toggle("active", t === tab);
+            });
+            if (tab === "attendance") { loadAttendanceHistory(); loadAttendanceSummary(); }
+            if (tab === "quizzes") loadClsQuizzes();
+        }
+
+        /* ─── Edit classroom ───────── */
+        function openEditClassroom() {
+            if (!_currentClsData) return;
+            document.getElementById("edit-cls-name").value = _currentClsData.name || "";
+            document.getElementById("edit-cls-subject").value = _currentClsData.subject || "";
+            document.getElementById("edit-cls-grade").value = _currentClsData.grade || "";
+            openModal("edit-cls-modal");
+        }
+
+        document.getElementById("edit-cls-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+                await api.put(`/classroom/${currentClassroomId}`, {
+                    name: document.getElementById("edit-cls-name").value,
+                    subject: document.getElementById("edit-cls-subject").value,
+                    grade: document.getElementById("edit-cls-grade").value
+                });
+                toast("Classroom updated!", "success");
+                closeModal("edit-cls-modal");
+                loadClassrooms();
+                document.getElementById("cls-detail-title").textContent = "🏫 " + document.getElementById("edit-cls-name").value;
+            } catch (e) { toast(e.message, "error"); }
+        });
+
+        /* ─── Attendance ────────────── */
+        async function loadAttendanceForm() {
+            const date = document.getElementById("att-date").value;
+            if (!date) { toast("Please pick a date", "error"); return; }
+            const listEl = document.getElementById("att-student-list");
+            listEl.innerHTML = `<div class="loading-wrapper"><div class="spinner"></div></div>`;
+            try {
+                const cls = await api.get(`/classroom/${currentClassroomId}`);
+                const students = cls.student_details || [];
+                // Check if there's existing attendance for this date
+                const existing = await api.get(`/classroom/${currentClassroomId}/attendance?date=${date}`);
+                const presentSet = new Set((existing[0]?.present) || []);
+                if (!students.length) { listEl.innerHTML = `<p style="color:var(--text-secondary);">No students enrolled.</p>`; return; }
+                listEl.innerHTML = `
+                    <p style="font-size:.85rem;color:var(--text-secondary);margin-bottom:12px;">Mark attendance for <strong>${date}</strong>:</p>
+                    <div class="table-wrapper"><table><thead><tr><th>Student</th><th>Email</th><th style="text-align:center;">Present</th></tr></thead><tbody>
+                    ${students.map(s => `<tr>
+                        <td>${s.name}</td><td>${s.email}</td>
+                        <td style="text-align:center;">
+                            <input type="checkbox" id="att-${s._id}" ${presentSet.has(s._id) ? 'checked' : ''} style="width:18px;height:18px;cursor:pointer;accent-color:#6366f1;">
+                        </td>
+                    </tr>`).join('')}
+                    </tbody></table></div>`;
+                document.getElementById("att-submit-btn").style.display = "inline-flex";
+                document.getElementById("att-submit-btn")._students = students;
+            } catch (e) { listEl.innerHTML = `<p style="color:var(--rose);">Failed to load: ${e.message}</p>`; }
+        }
+
+        async function submitAttendance() {
+            const date = document.getElementById("att-date").value;
+            const btn = document.getElementById("att-submit-btn");
+            const students = btn._students || [];
+            const present = students.filter(s => document.getElementById(`att-${s._id}`)?.checked).map(s => s._id);
+            btn.disabled = true; btn.textContent = "Saving…";
+            try {
+                await api.post(`/classroom/${currentClassroomId}/attendance`, { date, present });
+                toast(`Attendance saved for ${date} — ${present.length} present`, "success");
+                loadAttendanceHistory();
+                loadAttendanceSummary();
+            } catch (e) { toast(e.message, "error"); }
+            btn.disabled = false; btn.textContent = "✓ Submit Attendance";
+        }
+
+        async function loadAttendanceHistory() {
+            const el = document.getElementById("att-history");
+            el.innerHTML = `<div class="loading-wrapper"><div class="spinner"></div></div>`;
+            try {
+                const records = await api.get(`/classroom/${currentClassroomId}/attendance`);
+                if (!records.length) { el.innerHTML = `<p style="color:var(--text-secondary);">No attendance records yet.</p>`; return; }
+                el.innerHTML = `<div class="table-wrapper"><table><thead><tr><th>Date</th><th>Present</th><th>Absent</th><th>Total</th></tr></thead><tbody>
+                ${records.map(r => `<tr><td>${r.date}</td><td>${r.present_count}</td><td>${r.absent_count}</td><td>${r.total}</td></tr>`).join('')}
+                </tbody></table></div>`;
+            } catch (e) { el.innerHTML = `<p style="color:var(--rose);">Failed to load history.</p>`; }
+        }
+
+        async function loadAttendanceSummary() {
+            const el = document.getElementById("att-summary");
+            el.innerHTML = `<div class="loading-wrapper"><div class="spinner"></div></div>`;
+            try {
+                const data = await api.get(`/classroom/${currentClassroomId}/attendance/summary`);
+                if (!data.students?.length) { el.innerHTML = `<p style="color:var(--text-secondary);">No data yet.</p>`; return; }
+                el.innerHTML = `<div class="table-wrapper"><table><thead><tr><th>Student</th><th>Present</th><th>Absent</th><th>%</th></tr></thead><tbody>
+                ${data.students.map(s => `<tr>
+                    <td>${s.name}</td><td>${s.present_days}</td><td>${s.absent_days}</td>
+                    <td><span class="badge badge-${s.percentage >= 75 ? 'emerald' : s.percentage >= 50 ? 'amber' : 'rose'}">${s.percentage}%</span></td>
+                </tr>`).join('')}
+                </tbody></table></div>
+                <p style="font-size:.78rem;color:var(--text-muted);margin-top:8px;">Based on ${data.total_days} recorded day(s). Green ≥ 75%, Amber ≥ 50%, Red < 50%.</p>`;
+            } catch (e) { el.innerHTML = `<p style="color:var(--rose);">Failed to load summary.</p>`; }
+        }
+
+        async function loadClsQuizzes() {
+            const el = document.getElementById("cls-quiz-list");
+            el.innerHTML = `<div class="loading-wrapper"><div class="spinner"></div></div>`;
+            try {
+                const quizzes = await api.get("/quiz/list");
+                const cls_quizzes = quizzes.filter(q => !q.classroom_id || q.classroom_id === currentClassroomId);
+                if (!cls_quizzes.length) { el.innerHTML = `<div class="empty-state"><div class="empty-icon">🧪</div><h3>No quizzes yet</h3></div>`; return; }
+                el.innerHTML = `<div class="table-wrapper"><table style="width:100%;"><thead><tr><th>Quiz</th><th>Type</th><th>Marks</th><th>Created</th></tr></thead><tbody>
+                ${cls_quizzes.map(q => `<tr><td>${q.title}</td><td>${q.question_type}</td><td>${q.total_marks}</td><td>${fmtDate(q.created_at)}</td></tr>`).join('')}
+                </tbody></table></div>`;
+            } catch (e) { el.innerHTML = `<p style="color:var(--rose);">Failed to load quizzes.</p>`; }
+        }
+
+        async function loadPreview3D() {
+            const search = document.getElementById("p3d-search").value.toLowerCase();
+            const subject = document.getElementById("p3d-subject").value;
+            const difficulty = document.getElementById("p3d-difficulty")?.value || "";
+            
+            const grid = document.getElementById("preview3d-grid");
+            const count = document.getElementById("p3d-model-count");
+            grid.innerHTML = `<div class="loading-msg" style="text-align: center; padding: 40px 20px; color: #64748b; font-size: .9rem;">⏳ Fetching models…</div>`;
+
+            try {
+                // Use enhanced API method to get ALL models (admin uploads + pre-loaded)
+                const models = await API.get3DModels();
+                
+                // Apply client-side filtering
+                const filtered = models.filter(m => {
+                    const sOk = !subject || m.subject === subject;
+                    const dOk = !difficulty || (m.difficulty || "").toLowerCase() === difficulty.toLowerCase();
+                    const desc = (m.description || '').toLowerCase();
+                    const topic = (m.topic || '').toLowerCase();
+                    const qOk = !search || m.name.toLowerCase().includes(search) || desc.includes(search) || topic.includes(search);
+                    return sOk && qOk && dOk;
+                });
+                
+                if (!filtered.length) {
+                    grid.innerHTML = `<div class="empty-msg" style="text-align: center; padding: 40px 20px; color: #64748b; font-size: .9rem;"><div class="em-icon" style="font-size: 2.5rem; margin-bottom: 12px;">🔍</div>No models match your filters.</div>`;
+                    count.textContent = '0 models';
+                    return;
+                }
+                
+                count.textContent = `${filtered.length} model${filtered.length > 1 ? 's' : ''}`;
+                window._p3dModelList = filtered;
+                
+                grid.innerHTML = filtered.map(m => {
+                    // Use id if available (project models), otherwise use _id (database models)
+                    const modelId = m.id || m._id;
+                    const isActive = window._p3dActiveId === modelId;
+                    
+                    return `
+                        <div class="model-card ${isActive ? 'active' : ''}" id="p3d-card-${modelId}" onclick="_p3dSelectModel('${modelId}')"
+                            style="background: rgba(255, 255, 255, 0.04); border: 1px solid transparent; border-radius: 12px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all .22s ease; display: flex; gap: 12px; align-items: flex-start;">
+                            <div class="card-icon" style="font-size: 2rem; flex-shrink: 0; line-height: 1;">${subjectIcon(m.subject)}</div>
+                            <div class="card-body" style="flex: 1; min-width: 0;">
+                                <div class="card-name" style="font-size: .9rem; font-weight: 600; color: #e2e8f0; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${m.name}</div>
+                                <div class="card-subject" style="font-size: .78rem; color: #94a3b8; margin-bottom: 5px;">${m.subject} · ${m.difficulty || 'beginner'}</div>
+                                <div class="card-badges" style="display: flex; gap: 5px; flex-wrap: wrap;">
+                                    <span class="badge-diff ${(m.difficulty || 'beginner').toLowerCase()}" style="font-size: .7rem; padding: 2px 7px; border-radius: 20px; font-weight: 600;">${m.difficulty || 'beginner'}</span>
+                                    <span class="badge-size" style="font-size: .7rem; padding: 2px 7px; border-radius: 20px; background: rgba(99, 102, 241, .12); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, .2);">${m.size || 'Unknown'}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            } catch (e) { 
+                toast("Failed to load 3D models", "error"); 
+                grid.innerHTML = `<div class="error-msg" style="text-align: center; padding: 40px 20px; color: #f87171; font-size: .9rem;">❌ Could not load models<br><small>${e.message}</small></div>`;
+                count.textContent = '';
+            }
+        }
+
+        function _p3dSelectModel(id) {
+            document.querySelectorAll('.model-card').forEach(c => c.classList.remove('active'));
+            const card = document.getElementById(`p3d-card-${id}`);
+            if (card) card.classList.add('active');
+            
+            if (window._p3dModelList) {
+                // Fix: Check both 'id' and '_id' for compatibility with database models
+                const model = window._p3dModelList.find(m => (m.id === id) || (m._id === id));
+                if (model && window.load3DModel) {
+                    window._p3dActiveId = id;
+                    window._p3dActiveModel = model; // Store for AR
+                    
+                    // Use model.id if available, otherwise use _id
+                    const modelId = model.id || model._id;
+                    
+                    // Determine if this is a project model or database model
+                    const isProjectModel = !!model.is_project_model;
+                    
+                    window.load3DModel(modelId, model.name, model.description || '', isProjectModel);
+                    
+                    document.getElementById('p3d-placeholder')?.classList.add('hidden');
+                    document.getElementById('p3d-info-panel').style.display = 'block';
+                    document.getElementById('p3d-i-subject').textContent = model.subject;
+                    document.getElementById('p3d-i-diff').textContent = model.difficulty || 'beginner';
+                    document.getElementById('p3d-i-size').textContent = model.size || 'Unknown';
+                    document.getElementById('p3d-i-desc').textContent = model.description || '';
+                    
+                    // Set voice explanation (prefer detailed hardcoded explanations, fallback to description)
+                    window._p3dCurrentModelName = model.name;
+                    const explanationMatch = _p3dLookupExplanation(model.name);
+                    if (explanationMatch && explanationMatch.length > 0) {
+                        window._p3dVoiceSentences = explanationMatch;
+                    } else if (model.description && model.description.trim()) {
+                        // Split admin's description into sentences for voice playback (preserve punctuation)
+                        window._p3dVoiceSentences = model.description.match(/[^.!?]+[.!?]+/g) || [model.description];
+                    } else {
+                        window._p3dVoiceSentences = [];
+                    }
+                }
+            }
+        }
+
+        function _p3dOpenAR() {
+            if (!window._p3dActiveModel) {
+                alert('Please select a model first.');
+                return;
+            }
+            const m = window._p3dActiveModel;
+            
+            // Determine model type for AR view
+            const isProjectModel = !!m.is_project_model;
+            const modelId = m.id || m._id;
+            
+            const params = new URLSearchParams({
+                model: modelId,
+                name: m.name,
+                subject: m.subject,
+                desc: m.description || '',
+                isProjectModel: isProjectModel.toString()
+            });
+            window.location.href = `../student/ar.html?${params.toString()}`;
+        }
+
+        document.getElementById('p3d-search').addEventListener('input', () => loadPreview3D());
+        document.getElementById('p3d-subject').addEventListener('change', () => loadPreview3D());
+        document.getElementById('p3d-difficulty').addEventListener('change', () => loadPreview3D());
+
+        function subjectIcon(s) {
+            const icons = { Biology: "🧬", Physics: "⚛️", Chemistry: "🧪", Mathematics: "📐", Geography: "🌍", Geology: "🌋", Astronomy: "🪐", "Environmental Science": "🌿", History: "📜", General: "🌐" };
+            return icons[s] || "🌐";
+        }
+
+        /* ─── Voice explanation engine (mirrors student/models.html) ──── */
+        window._p3dVoiceActive = false;
+        window._p3dVoiceSentIdx = 0;
+        window._p3dVoiceSentences = [];
+        window._p3dCurrentModelName = "";
+
+        const _P3D_EXPLANATIONS = {
+            "dna structure": ["The DNA molecule — deoxyribonucleic acid — is the master blueprint of all living organisms on Earth. It encodes every instruction needed for growth, development, reproduction, and the day-to-day functioning of every cell in your body.", "DNA is structured as a magnificent double helix — two long, intertwined strands that resemble a twisted ladder. The 'rails' of the ladder are made of alternating sugar and phosphate groups, while the 'rungs' are pairs of nitrogen bases held together by hydrogen bonds.", "There are four nitrogen bases: Adenine, Thymine, Guanine, and Cytosine. Adenine always bonds with Thymine, and Guanine always bonds with Cytosine — a rule called complementary base pairing. This precise pairing is what allows DNA to be copied with extraordinary accuracy.", "A gene is a specific sequence of hundreds to thousands of base pairs that encodes the instructions for making one particular protein. Proteins are the workhorses of the cell — they form structures, catalyse chemical reactions, carry signals, and defend against disease.", "Humans carry approximately 3.2 billion base pairs of DNA in every cell nucleus, neatly packaged into 46 chromosomes — 23 inherited from each parent. If you stretched out the DNA from a single human cell end to end, it would extend roughly two metres.", "DNA replication is the process by which a cell copies its entire genome before dividing. The double helix unwinds like a zipper, and each strand acts as a template. Special enzymes called DNA polymerases read the template and assemble a new complementary strand alongside it.", "Errors during replication — called mutations — may be harmless, beneficial, or harmful. Most are corrected by specialised repair enzymes. Uncorrected mutations can lead to diseases like cancer, but they can also, over generations, drive evolution by creating new traits.", "DNA is not just found in the cell nucleus — mitochondria also carry their own small, circular DNA molecule, a remnant of the ancient bacterial ancestor that was absorbed into eukaryotic cells over a billion years ago.", "Recent breakthroughs in CRISPR-Cas9 gene editing allow scientists to find and alter specific sequences in the DNA with surgical precision — opening the door to treatments for genetic diseases, improved crops, and even the possibility of eliminating hereditary conditions."],
+            "brain": ["The human brain is arguably the most complex structure in the known universe. Weighing about 1.4 kilograms, it contains roughly 86 billion neurons — each one capable of forming up to 10,000 synaptic connections, creating a network of around 100 trillion connections in total.", "The brain is protected by the rigid skull, cushioned by cerebrospinal fluid, and wrapped in three protective membranes called the meninges. Despite this armour, it consumes about 20% of the body's total energy even while at rest.", "The cerebrum is the largest part of the brain and governs all higher cognitive functions: conscious thought, decision-making, memory, language, creativity, and voluntary movement. Its outer layer — the cerebral cortex — is deeply folded to maximise surface area within the skull.", "The cerebral cortex is divided into four lobes: the frontal lobe handles planning and personality; the parietal lobe processes touch and spatial awareness; the temporal lobe manages hearing and language; and the occipital lobe is dedicated to vision.", "The two cerebral hemispheres — left and right — each control the opposite side of the body. They are linked by a thick bundle of nerve fibres called the corpus callosum. The left hemisphere generally excels at logic and language; the right at creativity and spatial reasoning.", "The cerebellum, tucked beneath the cerebrum, fine-tunes movement, balance, and coordination. It receives sensory feedback and smooths out motor commands, ensuring that reaching for a glass of water is a graceful, controlled motion rather than a jerky one.", "The brainstem — comprising the midbrain, pons, and medulla — connects the brain to the spinal cord and controls vital automatic functions: heart rate, blood pressure, breathing, and basic reflexes. Injury to the brainstem can be life-threatening.", "Neurons communicate using both electrical signals and chemical neurotransmitters such as dopamine, serotonin, and acetylcholine. The delicate balance of these chemicals influences mood, motivation, focus, and memory — and their disruption underlies conditions like depression and Parkinson's disease.", "The brain is remarkably plastic — it can reorganise itself in response to experience, learning, and injury. This neuroplasticity is most powerful in childhood but persists throughout life, meaning that learning new skills physically reshapes the brain's connections."],
+            "heart": ["The human heart is a powerful, hollow muscular organ roughly the size of your clenched fist, located in the centre of the chest and tilted slightly to the left. Over an average lifetime, it beats more than 2.5 billion times — never stopping, never resting.", "The heart is divided into four chambers: the right atrium and right ventricle on the right side, and the left atrium and left ventricle on the left. A muscular wall called the septum separates the two sides, preventing oxygenated and deoxygenated blood from mixing.", "The right side of the heart handles the pulmonary circuit: it receives oxygen-depleted blood returning from the body and pumps it to the lungs, where carbon dioxide is released and oxygen is absorbed. The refreshed blood then travels to the left side.", "The left side drives the systemic circuit: it receives oxygen-rich blood from the lungs and pumps it at high pressure through the aorta — the body's largest artery — to every organ and tissue in the body.", "Four valves ensure one-way flow through the heart: the tricuspid and mitral valves separate the atria from the ventricles; the pulmonary and aortic valves guard the exits to the lungs and aorta. The characteristic 'lub-dub' of a heartbeat is the sound of these valves snapping shut.", "The heart muscle — the myocardium — is supplied with its own blood by the coronary arteries. When these arteries are narrowed by fatty deposits (atherosclerosis) and a clot forms, blood supply is cut off, causing a heart attack. Cardiac muscle deprived of oxygen rapidly begins to die.", "The heart's rhythm is generated by its own internal electrical system, starting at the sinoatrial node — the natural pacemaker — located in the right atrium. This sends electrical impulses that spread through the heart in a coordinated wave, triggering contraction.", "At rest, the heart beats 60 to 100 times per minute, circulating about 5 litres of blood per minute. During intense exercise, cardiac output can rise to 20–25 litres per minute — meaning the heart is pumping blood nearly five times faster to meet the muscles' demand for oxygen.", "The electrical activity of the heart can be recorded as an electrocardiogram or ECG — a waveform that reveals the timing and strength of each heartbeat. Doctors use ECGs to diagnose arrhythmias, heart attacks, and structural problems."],
+            "skeleton": ["The human skeleton is the internal scaffolding that gives the body its shape, anchors muscles, protects delicate organs, and enables movement. An adult skeleton consists of 206 bones, though babies are born with around 270, many of which fuse together as the body matures.", "Bone is living tissue — not inert mineral — continuously maintained by two types of specialised cells: osteoblasts, which lay down new bone matrix, and osteoclasts, which break down old bone. This constant remodelling allows bone to repair micro-fractures, respond to mechanical load, and adapt to changes in calcium demand.", "The skeleton performs five critical functions: structural support to keep the body upright, mechanical leverage for movement by providing rigid attachment points for muscles, protection of organs such as the brain inside the skull and the heart within the rib cage, mineral storage of calcium and phosphorus, and haematopoiesis — the production of red and white blood cells and platelets in bone marrow.", "The skeleton is divided into two major regions. The axial skeleton forms the central axis — skull, vertebral column, sternum, and rib cage — while the appendicular skeleton comprises the upper limbs, lower limbs, pectoral girdle (shoulder blades and clavicles), and pelvic girdle.", "Joints are the points where two or more bones meet. Ball-and-socket joints like the hip and shoulder allow movement in all directions. Hinge joints like the knee and elbow allow movement in one plane only. Pivot joints allow rotation, while fixed, fibrous joints — such as those in the skull — allow no movement at all.", "Cartilage covers the ends of bones at joints, acting as a smooth, shock-absorbing cushion that reduces friction during movement. Synovial fluid — secreted by the joint capsule — lubricates joints, reducing wear and tear throughout life.", "Bone density peaks in the mid-twenties. After that, if more bone is broken down than built, a condition called osteoporosis develops — bones become porous and fragile, increasing the risk of fractures. Weight-bearing exercise and adequate calcium intake throughout life help maintain bone density.", "The vertebral column consists of 33 vertebrae arranged in five regions: cervical (neck), thoracic (mid-back), lumbar (lower back), sacral, and coccygeal. The natural curves of the spine act as springs, absorbing the shock of walking and running.", "Forensic scientists and anthropologists can determine a person's age, sex, height, and ancestry from their bones — the skeleton is, in many ways, a permanent record of the life lived within it."],
+            "respiratory": ["The respiratory system is the body's dedicated machinery for gas exchange — drawing oxygen from the air into the bloodstream and expelling carbon dioxide, the waste product of cellular respiration, back out into the atmosphere.", "Air enters through the nose or mouth, where it is warmed, humidified, and filtered by nasal hair and mucus that trap dust and pathogens. It then travels through the pharynx (throat), past the glottis (voice box), and down the trachea — a rigid, cartilage-reinforced tube about 12 centimetres long.", "The trachea splits into two primary bronchi — one for each lung. Inside the lungs, bronchi branch repeatedly into smaller and smaller tubes called bronchioles, forming a tree-like structure. The smallest bronchioles end in grape-like clusters of tiny air sacs called alveoli.", "The lungs contain around 300 to 500 million alveoli, giving a total gas-exchange surface area of approximately 70 square metres — roughly the size of a tennis court — packed inside your chest.", "Each alveolus is wrapped in a dense network of capillaries. Oxygen diffuses across the ultra-thin alveolar wall — just one to two cell layers thick — into the bloodstream, where it binds to haemoglobin in red blood cells. Simultaneously, carbon dioxide diffuses from the blood into the alveolus to be exhaled.", "Breathing is driven primarily by the diaphragm, a dome-shaped muscle below the lungs. When it contracts and flattens, the chest cavity volume increases, air pressure inside drops, and air rushes in (inhalation). When it relaxes and rises, the lungs recoil, pushing air out (exhalation).", "At rest, adults breathe 12 to 20 times per minute, moving about 6 litres of air per minute. During intense exercise, this can increase tenfold — over 100 litres per minute — driven by signals from the brainstem that detect rising carbon dioxide levels in the blood.", "The lungs are protected by the pleural membranes — two thin sheets that encase each lung and the chest wall, with a thin film of fluid between them that allows the lungs to slide smoothly during breathing. If air enters this space (pneumothorax), the lung collapses.", "Numerous conditions affect the respiratory system: asthma narrows the airways through inflammation; pneumonia infects the alveoli; chronic obstructive pulmonary disease (COPD) destroys alveolar walls; and lung cancer disrupts normal cell growth. Avoiding smoking is the single most powerful way to protect respiratory health."],
+            "digestive": ["The digestive system is a 9-metre tube that breaks food into molecules small enough to enter the bloodstream.", "Digestion starts in the mouth: teeth grind food; salivary amylase begins breaking starch into sugars.", "Peristalsis propels the food bolus down the oesophagus. The stomach churns it with HCl (pH 1-2) and pepsin, digesting proteins.", "The 6-metre small intestine is the main absorption site — pancreatic enzymes, bile from the liver, and villi (250 m² surface area) absorb all nutrients.", "The large intestine reabsorbs water and electrolytes; its microbiome ferments fibres, produces vitamins, and regulates immunity and mood.", "Transit time is 24-72 hours, shortened by dietary fibre and adequate hydration.", "The enteric nervous system — 100 million neurons in the gut wall — governs digestion independently and communicates bidirectionally with the brain."],
+            "digestion": ["The digestive system is the body's food-processing factory — a continuous tube roughly 9 metres long that breaks down what you eat into molecules small enough to be absorbed into the bloodstream and delivered to every cell in the body.", "Digestion is both mechanical and chemical. Mechanical digestion begins in the mouth, where teeth grind food into smaller pieces, increasing surface area for chemical attack. Chemical digestion starts here too: salivary glands secrete saliva containing the enzyme amylase, which immediately begins breaking down starch into sugars.", "Food is shaped into a soft ball called a bolus and swallowed. Muscular waves called peristalsis propel it down the oesophagus in seconds. The lower oesophageal sphincter then opens to admit the food into the stomach, closing again to prevent acid reflux.", "The stomach is a muscular J-shaped organ that churns food with powerful contractions while secreting hydrochloric acid (pH 1–2) and the enzyme pepsin. The acid kills most ingested bacteria and activates pepsin, which begins digesting proteins. After 2–4 hours of processing, the partially digested mixture — called chyme — is released bit by bit into the small intestine.", "The small intestine — approximately 6 metres long, coiled within the abdomen — is the main site of digestion and absorption. Three organs assist: the pancreas secretes a battery of enzymes that break down carbohydrates, proteins, and fats; the liver produces bile, which is stored in the gallbladder and released to emulsify fats; and the intestinal walls themselves secrete additional enzymes.", "The inner lining of the small intestine is covered with millions of finger-like projections called villi, each studded with even smaller microvilli, creating a surface area of about 250 square metres. This enormous surface allows glucose, amino acids, fatty acids, vitamins, and minerals to be rapidly absorbed into the capillaries and lymphatic vessels within each villus.", "The large intestine — about 1.5 metres long — receives the indigestible remnants. It reabsorbs water and electrolytes, compacting the waste. It is also home to trillions of microorganisms — the gut microbiome — which ferment certain fibres, produce vitamin K and B vitamins, and play a crucial role in immune function and even mood regulation.", "The journey from swallowing to defecation typically takes 24 to 72 hours, varying greatly depending on diet, hydration, and individual factors. Fibre-rich diets speed transit time, while dehydration slows it — which is why staying well-hydrated promotes healthy digestion.", "The enteric nervous system — sometimes called the 'second brain' — consists of over 100 million neurons embedded in the gut wall and governs digestive function independently of the central nervous system. This gut–brain axis continuously communicates in both directions, influencing digestion, mood, and even decision-making."],
+            "atom": ["An atom is the fundamental building block of all matter — every solid, liquid, gas, and plasma in the universe is composed of atoms. They are almost unimaginably small: a single strand of human hair is roughly one million carbon atoms wide.", "Despite their tiny size, atoms have a complex internal structure. At the centre is the nucleus — a dense core containing positively charged protons and electrically neutral neutrons, bound together by the extraordinarily powerful strong nuclear force.", "Surrounding the nucleus is a vast region of mostly empty space inhabited by electrons — negatively charged particles with almost negligible mass. Electrons do not orbit the nucleus like planets; instead, they exist in quantum probability clouds called orbitals, where they are most likely to be found.", "Electrons are arranged in shells at increasing distances from the nucleus. The first shell holds up to 2 electrons; the second up to 8; the third up to 18. The outermost electrons — called valence electrons — determine how the atom interacts chemically with other atoms.", "The number of protons in an atom is its atomic number, and this uniquely identifies which element it is. Hydrogen has 1 proton, carbon has 6, oxygen has 8, and gold has 79. The periodic table arranges all 118 known elements in order of atomic number, revealing patterns in their chemical behaviour.", "Atoms bond together to form molecules and compounds. In a covalent bond, two atoms share valence electrons — as in water (H₂O) or carbon dioxide (CO₂). In an ionic bond, one atom transfers electrons to another, creating oppositely charged ions that attract — as in table salt (NaCl).", "When atoms of the same element have different numbers of neutrons, they are called isotopes. Most isotopes are stable, but some are radioactive — their nuclei spontaneously decay, releasing energy as alpha particles, beta particles, or gamma rays. Radioactive isotopes are used in medicine, carbon dating, and nuclear power.", "Splitting a heavy nucleus apart — nuclear fission — releases enormous energy by converting a tiny amount of mass into energy, as described by Einstein's famous equation E equals mc squared. This is the principle behind nuclear power plants and atomic bombs.", "Modern quantum mechanics reveals that electrons behave simultaneously as particles and waves — a concept called wave-particle duality. This strange quantum behaviour underpins all of chemistry, electronics, and materials science, and is why atoms look and behave so differently from everyday objects."],
+            "circuit": ["An electric circuit is a continuous, closed conducting path through which electric charge can flow. Without a complete loop — from power source through components and back — no current can flow and no work can be done.", "Electric current is the flow of electrons through a conductor such as a copper wire. By convention, current is said to flow from positive to negative (conventional current), though electrons physically move in the opposite direction — from negative to positive.", "Voltage — measured in volts (V) — is the electrical potential difference that pushes charge through a circuit, analogous to water pressure in a pipe. Resistance — measured in ohms (Ω) — opposes that flow, like friction. Ohm's Law elegantly links the three: Voltage equals Current multiplied by Resistance.", "Power dissipated by a component — measured in watts (W) — describes how fast it converts electrical energy into heat, light, or motion. It is calculated as Power equals Voltage multiplied by Current. A 100-watt light bulb converts 100 joules of electrical energy into light and heat every second.", "Components in a series circuit are connected in a single chain — the same current flows through each one, and the total resistance is the sum of all individual resistances. If one component fails (like a broken link), the circuit breaks and everything stops.", "In a parallel circuit, components branch off separately between the same two nodes — each branch has its own independent current path. Total resistance decreases as branches are added, drawing more current from the source. Household wiring uses parallel connections so each appliance works independently.", "Circuits contain many specialised components: resistors limit current; capacitors store and release charge rapidly; inductors store energy in magnetic fields; diodes allow current in one direction only; and transistors act as electronically controlled switches or amplifiers — the fundamental building block of all digital computers.", "Alternating current (AC) periodically reverses direction, typically 50 or 60 times per second, and is what comes from wall sockets worldwide. Direct current (DC) flows in one direction only and powers most portable electronics. Transformers convert AC between different voltages for efficient long-distance transmission.", "Every electronic device you use — from smartphones to satellites — is built from circuits operating on these same principles. The transistors in a modern microprocessor are just 2 nanometres wide, and a single chip can contain over 100 billion of them, switching billions of times every second."],
+            "earth": ["Earth is the third planet from the Sun and the only world in the known universe confirmed to harbour life. Formed approximately 4.54 billion years ago from the collapse of a solar nebula, it has just the right conditions — liquid water, a protective atmosphere, and a stable distance from the Sun — for life to flourish.", "Earth's diameter is 12,742 kilometres, making it the largest of the four rocky inner planets. Its interior is layered: the thin crust, the vast silicate mantle, the liquid iron outer core, and the solid iron inner core — each with dramatically different temperatures, pressures, and compositions.", "The crust is the thin, cool, outermost shell we live on — typically 5 to 10 kilometres thick under the oceans (oceanic crust) and 25 to 70 kilometres thick under the continents (continental crust). It is broken into about 15 major tectonic plates that slowly drift, driven by convection in the mantle.", "The mantle, extending from the base of the crust to 2,900 kilometres depth, comprises about 84% of Earth's volume. Although solid on human timescales, it flows plastically over millions of years — carrying tectonic plates on its back like items on a conveyor belt.", "The outer core — a shell of liquid iron and nickel about 2,200 kilometres thick — churns as Earth rotates, generating electric currents that produce our planet's magnetic field. This magnetosphere extends into space and deflects the harmful charged particles of the solar wind.", "The inner core, with a radius of about 1,220 kilometres, is hotter than the surface of the Sun — reaching perhaps 5,400°C. Yet immense pressure (360 gigapascals) keeps it solid. Seismic evidence suggests it may rotate slightly faster than the rest of the planet.", "Earth's atmosphere is a thin but vital layer of gases — 78% nitrogen, 21% oxygen, 1% argon, and trace amounts of carbon dioxide and water vapour. It shields the surface from UV radiation, burns up most incoming meteorites, and regulates temperature through the greenhouse effect.", "Over 70% of Earth's surface is covered by liquid water in oceans averaging 3.7 kilometres deep — a feature unique among the solar system's rocky planets. This vast ocean moderates climate, drives weather patterns, and was almost certainly the cradle of life on Earth.", "Earth is not a perfect sphere — it is an oblate spheroid, bulging at the equator due to its rotation. The equatorial diameter is about 43 kilometres larger than the pole-to-pole diameter, a subtlety that has important implications for GPS satellites and orbital mechanics."],
+            "earth core": ["The Earth's core is the deepest region of our planet, extending from a depth of approximately 2,900 kilometres all the way to the centre at 6,371 kilometres. It is divided into two distinct zones: the liquid outer core and the solid inner core, each with profoundly different properties.", "The outer core is a shell of molten iron and nickel about 2,260 kilometres thick, at temperatures ranging from roughly 4,000°C at its outer boundary to 5,000°C where it meets the inner core. The extreme heat causes convective circulation — hot material rises, cool material sinks — in slow, churning flows.", "As Earth rotates, these convective flows of electrically conductive liquid iron act like a giant dynamo, generating electric currents that in turn produce Earth's global magnetic field — the geomagnetic field that surrounds our planet like an invisible shield extending tens of thousands of kilometres into space.", "The geomagnetic field is not static: it fluctuates in strength and direction over thousands of years, and has even reversed — north becoming south and south becoming north — hundreds of times throughout Earth's history. These reversals are recorded in the magnetic signature of ancient oceanic rocks.", "The inner core is a solid ball of iron and nickel with a radius of approximately 1,220 kilometres — roughly the size of the Moon. Despite temperatures exceeding 5,400°C (hotter than the surface of the Sun), immense pressure of around 360 gigapascals prevents it from melting.", "Seismology — the study of earthquake waves — is our primary tool for probing the core. P-waves (compressional waves) travel through both solids and liquids; S-waves (shear waves) can only travel through solids. The fact that S-waves are blocked by the outer core provided the first definitive evidence that it is liquid.", "Recent seismological evidence suggests the inner core itself may be divided into an inner–inner core and an outer–inner core with different crystal orientations, hinting at a dramatic event — perhaps a giant impact or a change in convection — billions of years ago.", "Scientists also believe the inner core is slowly growing — freezing outward at the boundary between the outer and inner core at a rate of about a millimetre per year. The heat released by this crystallisation is one of the key energy sources powering the geodynamo.", "Without the geomagnetic field generated in the outer core, Earth's atmosphere would gradually be stripped away by the solar wind — as happened to Mars after its core cooled and its magnetic field collapsed roughly 4 billion years ago."],
+            "volcano": ["A volcano is a rupture in Earth's crust through which molten rock (magma), volcanic gases, steam, and ash escape from the planet's interior. Volcanoes have shaped Earth's surface for the entire 4.5-billion-year history of the planet and continue to build new land today.", "Magma originates in the mantle or lower crust, forming when rock melts due to a combination of high heat, lower pressure, or the introduction of water — which lowers rock's melting point. Being less dense than surrounding solid rock, magma rises buoyantly, collecting in underground magma chambers.", "The type of volcanic eruption depends critically on the viscosity of the magma, which is controlled by its silica content and temperature. Low-silica (basaltic) magmas are runny and gas escapes easily, producing gentle effusive eruptions with slow-moving lava flows — typical of Hawaiian volcanoes.", "High-silica (rhyolitic or andesitic) magmas are thick and sticky. Dissolved gases cannot escape easily and build up enormous pressure — like shaking a fizzy drink. When the pressure finally exceeds the strength of the overlying rock, the result is a catastrophic explosive eruption, hurling ash clouds tens of kilometres into the stratosphere.", "A pyroclastic flow is one of the most deadly volcanic phenomena — a superheated avalanche of gas, ash, and rock fragments rushing down a volcano's flanks at speeds up to 700 km/h and temperatures exceeding 700°C. The eruption of Mount Vesuvius in 79 AD buried Pompeii under pyroclastic debris.", "Volcanoes are classified by their shape and eruptive style. Shield volcanoes, like Mauna Loa in Hawaii, have gentle slopes built by thousands of thin, fluid lava flows and are the largest known volcanoes in the solar system. Stratovolcanoes, like Mount St. Helens or Krakatoa, are steep, symmetrical cones built by alternating layers of ash and lava.", "Calderas are massive, circular depressions formed when a volcano's magma chamber empties rapidly during an eruption and the ground collapses inward. Yellowstone National Park sits atop a supervolcano caldera — a system capable of continent-altering 'super eruptions' producing thousands of cubic kilometres of material.", "Despite their dangers, volcanoes are geologically vital: they recycle carbon from Earth's interior back into the atmosphere through outgassing, helping regulate long-term climate; volcanic soils are extraordinarily fertile, supporting some of the world's most productive farmland; and volcanic activity on the ocean floor creates hydrothermal vents — among the most chemically rich environments on Earth.", "Approximately 1,500 volcanoes are considered potentially active worldwide, with around 50 erupting every year. Most are clustered along tectonic plate boundaries — the Pacific 'Ring of Fire' alone accounts for about 75% of all current volcanic activity on Earth."],
+            "water cycle": ["The water cycle — also known as the hydrological cycle — is the continuous, endless circulation of water through Earth's oceans, atmosphere, land surface, and living organisms. It is the engine that distributes fresh water across the planet and makes life on land possible.", "The cycle is powered primarily by solar energy. The Sun heats water at the surface of oceans, lakes, rivers, and even puddles, converting liquid water into water vapour through evaporation. Plants simultaneously release enormous quantities of water vapour through tiny pores in their leaves in a process called transpiration. Together, evaporation and transpiration are often called evapotranspiration.", "Water vapour rises into the atmosphere, where it cools with increasing altitude. As it cools below the dew point, it condenses around microscopic dust, sea salt, and pollution particles to form liquid water droplets or ice crystals — the constituents of clouds. This is the condensation stage of the cycle.", "When cloud droplets grow large enough — through collision and coalescence — they can no longer be supported by air currents and fall as precipitation: rain, drizzle, snow, sleet, or hail, depending on atmospheric temperature. Globally, the oceans receive about 80% of all precipitation, but the remaining 20% over land is vital for terrestrial life.", "Precipitation that reaches land takes one of four paths: surface runoff flows over the land into streams, rivers, and eventually the sea; infiltration seeps into soil and becomes groundwater, recharging underground aquifers that supply wells and springs; transpiration returns water to the atmosphere through plants; or accumulation builds up as ice in glaciers and snow packs in polar and mountain regions.", "Glaciers and polar ice caps act as vast frozen reservoirs, storing about 69% of all Earth's fresh water. They release meltwater slowly through the year — a process critically important for the billions of people who depend on glacial rivers for drinking water and agriculture.", "The ocean is the cycle's largest reservoir, holding about 97.5% of all water on Earth. Although this is salt water, evaporation from the ocean surface is the dominant source of the fresh water that falls as rain on land — the ocean effectively desalinates its own water at no cost.", "The water cycle strongly regulates Earth's climate: evaporation cools the surface by carrying heat into the atmosphere; condensation releases that heat (called latent heat), which drives atmospheric circulation and storms; and the high heat capacity of water moderates coastal climates, preventing extreme temperature swings.", "Climate change is accelerating the water cycle. Higher global temperatures increase evaporation rates, loading more water vapour into the atmosphere. This intensifies precipitation events — producing more powerful storms and floods — while also driving harder droughts in regions that depend on steady, moderate rainfall."],
+            "solar system": ["The Solar System is our cosmic neighbourhood — the Sun and everything gravitationally bound to it: eight planets with more than 200 moons, five officially recognised dwarf planets, millions of asteroids, billions of comets, and vast clouds of interplanetary dust and gas.", "The Solar System formed about 4.6 billion years ago when a giant cloud of gas and dust — possibly triggered by a nearby supernova — began to collapse under its own gravity. As it collapsed, it spun faster and flattened into a disc. Most of the material fell to the centre to form the proto-Sun, while the remaining disc gradually clumped together to form the other bodies.", "The Sun is a G-type main-sequence star — a glowing sphere of plasma 1.39 million kilometres in diameter, 333,000 times more massive than Earth, and containing 99.86% of all the mass in the Solar System. In its core, hydrogen nuclei fuse into helium under extreme pressure and temperature (15 million°C), releasing the vast energy that lights and warms the Solar System.", "The four inner (terrestrial) planets — Mercury, Venus, Earth, and Mars — are small, rocky, and dense. They formed inside the 'frost line', the distance from the Sun beyond which it was cold enough for water ice to condense. Their surfaces bear the scars of billions of years of meteorite impacts, volcanism, and in Earth's case, erosion.", "Beyond Mars lies the asteroid belt — a broad ring of millions of rocky and metallic bodies left over from the Solar System's formation, prevented by Jupiter's gravity from coalescing into a planet. The total mass of the asteroid belt is less than 4% of the Moon's mass.", "The four outer (Jovian) planets are enormous compared to their rocky cousins. Jupiter, the giant, is 1,300 times Earth's volume and has a Great Red Spot — a storm twice the size of Earth that has raged for at least 350 years. Saturn's spectacular ring system is made of billions of ice and rock fragments ranging from dust to house-sized chunks.", "Uranus and Neptune are classified as 'ice giants' — their interiors rich in water, methane, and ammonia ice under crushing pressure, wrapped in thick hydrogen-helium atmospheres. Uranus famously rotates on its side, its axis tilted 98° from its orbital plane — the result, scientists believe, of a massive collision early in its history.", "Beyond Neptune lies the Kuiper Belt — a donut-shaped region of icy bodies extending from 30 to 50 astronomical units from the Sun. It includes dwarf planets like Pluto, Eris, Haumea, and Makemake. Farther still is the hypothetical Oort Cloud, a vast shell of hundreds of billions of comets reaching a quarter of the way to the nearest star.", "Space probes have now visited every planet: Voyager 1, launched in 1977, is the only human-made object to have reached interstellar space — the region beyond the Sun's influence — and continues to return data from more than 23 billion kilometres away."]
+        };
+
+        window._p3dLookupExplanation = function(modelName) {
+            if (!modelName) return null;
+            // Normalise: lowercase, strip leading articles/prefixes, strip trailing numbers/versions
+            const key = modelName.toLowerCase()
+                .replace(/['']/g, '')
+                .replace(/\b(human|the|3d|model|planet|structure|360|v2)\b/g, '')
+                .replace(/\s+/g, ' ').trim();
+            if (_P3D_EXPLANATIONS[key]) return _P3D_EXPLANATIONS[key];
+            // Partial match — find the best key that overlaps with the normalised name
+            let best = null, bestLen = 0;
+            for (const k of Object.keys(_P3D_EXPLANATIONS)) {
+                if ((key.includes(k) || k.includes(key)) && k.length > bestLen) {
+                    best = _P3D_EXPLANATIONS[k]; bestLen = k.length;
+                }
+            }
+            return best;
+        };
+
+        function _p3dGetBestVoice() {
+            const voices = speechSynthesis.getVoices();
+            return voices.find(v => v.lang.startsWith('en') && v.localService) ||
+                voices.find(v => v.lang.startsWith('en')) || voices[0] || null;
+        }
+
+        function _p3dVoicePlay() {
+            if (_p3dVoiceActive || !window._p3dVoiceSentences || !window._p3dVoiceSentences.length) return;
+            
+            const start = () => {
+                window._p3dVoiceActive = true;
+                window.speechSynthesis.cancel();
+                _p3dSpeakSentence(window._p3dVoiceSentences, window._p3dVoiceSentIdx || 0);
+            };
+            
+            if (window.speechSynthesis.getVoices().length === 0) {
+                window.speechSynthesis.onvoiceschanged = () => {
+                    window.speechSynthesis.onvoiceschanged = null;
+                    start();
+                };
+            } else {
+                start();
+            }
+        }
+
+        function _p3dVoiceStop() {
+            window._p3dVoiceActive = false;
+            window._p3dVoiceSentIdx = 0;
+            window.speechSynthesis?.cancel();
+            const voicePanel = document.getElementById('p3d-voice-panel');
+            if (voicePanel) voicePanel.classList.remove('active');
+            const btn = document.getElementById('p3d-btn-voice');
+            if (btn) { btn.classList.remove('active'); btn.textContent = '🔊 Voice'; }
+            const sub = document.getElementById("p3d-voice-subtitle");
+            if (sub) sub.textContent = "";
+            const prog = document.getElementById("p3d-voice-progress");
+            if (prog) prog.style.width = "0%";
+            const ctr = document.getElementById("p3d-voice-counter");
+            if (ctr) ctr.textContent = "0 / 0";
+        }
+
+        function _p3dSpeakSentence(sentences, idx) {
+            if (!window._p3dVoiceActive || idx >= sentences.length) { _p3dVoiceStop(); return; }
+            const total = sentences.length;
+            const text = sentences[idx].trim();
+            const subEl = document.getElementById("p3d-voice-subtitle");
+            const ctrEl = document.getElementById("p3d-voice-counter");
+            const progEl = document.getElementById("p3d-voice-progress");
+            if (subEl) subEl.textContent = text;
+            if (ctrEl) ctrEl.textContent = `${idx + 1} / ${total}`;
+            if (progEl) progEl.style.width = `${((idx + 1) / total) * 100}%`;
+            const utt = new SpeechSynthesisUtterance(text);
+            utt.voice = _p3dGetBestVoice();
+            utt.rate = 0.92; utt.pitch = 1.05; utt.volume = 1;
+            utt.onend = () => { 
+                if (window._p3dVoiceActive) { 
+                    window._p3dVoiceSentIdx = idx + 1; 
+                    setTimeout(() => _p3dSpeakSentence(sentences, window._p3dVoiceSentIdx), 400); 
+                } 
+            };
+            utt.onerror = () => _p3dVoiceStop();
+            window.speechSynthesis.speak(utt);
+        }
+
+
+        function exportWorksheet(id) {
+            const base = (typeof API_BASE !== "undefined")
+                ? API_BASE
+                : `${window.location.protocol}//${window.location.hostname}:${localStorage.getItem("backendPort") || "5000"}/api`;
+            const token = getToken();
+            // Open in new tab with token in URL (Flask JWT supports ?token= param)
+            window.open(`${base}/worksheet/export/${id}?token=${token}`, '_blank');
+        }
+
+        // View textbook structure modal (with editing support)
+        let currentTextbookId = null;
+        let originalStructure = null;
+        let isEditingStructure = false;
+
+        async function viewTextbook(id, title) {
+            currentTextbookId = id;
+            isEditingStructure = false;
+            document.getElementById("tb-detail-title").textContent = "📗 " + title;
+            document.getElementById("tb-edit-btn").style.display = "block";
+            document.getElementById("tb-edit-footer").style.display = "none";
+            const content = document.getElementById("tb-detail-content");
+            content.innerHTML = `<div style="display:flex;justify-content:center;padding:40px"><div class="spinner"></div></div>`;
+            openModal("tb-detail-modal");
+            try {
+                const tb = await api.get(`/textbook/${id}`);
+                originalStructure = tb.structure || { chapters: tb.chapters || [] };
+                renderStructure(originalStructure, false);
+            } catch (e) {
+                content.innerHTML = `<p style="color:var(--rose);padding:20px;">Failed to load: ${e.message}</p>`;
+            }
+        }
+
+        function renderStructure(structure, editable) {
+            const content = document.getElementById("tb-detail-content");
+            const chapters = structure.chapters || [];
+            if (!chapters.length) {
+                content.innerHTML = `<p style="color:var(--text-secondary);padding:20px;">No structure available yet.</p>`;
+                return;
+            }
+
+            if (editable) {
+                content.innerHTML = chapters.map((ch, ci) => `
+                    <div style="margin-bottom:20px;border:1px solid rgba(99,102,241,.2);border-radius:8px;padding:12px;">
+                        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+                            <input type="text" class="form-control" value="${(ch.title || ch.name || '').replace(/"/g, '&quot;')}" 
+                                data-chapter="${ci}" data-field="title" placeholder="Chapter title" style="flex:1;">
+                            <button class="btn btn-ghost btn-sm" onclick="removeChapter(${ci})">🗑️</button>
+                        </div>
+                        <div id="topics-${ci}" style="margin-left:16px;">
+                            ${(ch.topics || ch.subtopics || []).map((t, ti) => `
+                                <div style="margin-bottom:8px;padding:8px;background:rgba(99,102,241,.05);border-radius:6px;">
+                                    <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px;">
+                                        <input type="text" class="form-control" value="${(t.title || t.name || '').replace(/"/g, '&quot;')}" 
+                                            data-chapter="${ci}" data-topic="${ti}" data-field="title" placeholder="Topic title" style="flex:1;">
+                                        <button class="btn btn-ghost btn-sm" onclick="removeTopic(${ci}, ${ti})">🗑️</button>
+                                    </div>
+                                    <div id="subtopics-${ci}-${ti}" style="margin-left:16px;">
+                                        ${(t.subtopics || []).map((s, si) => `
+                                            <div style="display:flex;gap:8px;margin:4px 0;">
+                                                <input type="text" class="form-control" value="${(s.title || s.name || s || '').replace(/"/g, '&quot;')}" 
+                                                    data-chapter="${ci}" data-topic="${ti}" data-subtopic="${si}" placeholder="Subtopic" style="flex:1;">
+                                                <button class="btn btn-ghost btn-sm" onclick="removeSubtopic(${ci}, ${ti}, ${si})">🗑️</button>
+                                            </div>
+                                        `).join('')}
+                                        <button class="btn btn-ghost btn-sm" onclick="addSubtopic(${ci}, ${ti})" style="margin-top:4px;">+ Add Subtopic</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                            <button class="btn btn-ghost btn-sm" onclick="addTopic(${ci})" style="margin-top:8px;">+ Add Topic</button>
+                        </div>
+                    </div>
+                `).join('') + '<button class="btn btn-primary" onclick="addChapter()" style="margin-top:12px;">+ Add Chapter</button>';
+            } else {
+                content.innerHTML = chapters.map((ch, ci) => `
+                    <div style="margin-bottom:20px;">
+                        <div style="font-weight:700;color:var(--indigo-light);padding:10px 14px;background:rgba(99,102,241,.1);border-radius:var(--radius-sm);margin-bottom:10px;">
+                            📖 Chapter ${ci + 1}: ${ch.title || ch.name || ch}
+                        </div>
+                        ${(ch.topics || ch.subtopics || []).map((t, ti) => `
+                            <div style="padding:8px 14px 8px 28px;border-left:2px solid rgba(99,102,241,.2);margin-bottom:6px;">
+                                <div style="font-size:.9rem;color:#c4b5fd;">📌 ${t.title || t.name || t}</div>
+                                ${(t.subtopics || []).map(s => `<div style="padding:4px 0 4px 16px;font-size:.82rem;color:var(--text-muted);">• ${s.title || s.name || s}</div>`).join('')}
+                            </div>
+                        `).join('')}
+                    </div>
+                `).join('');
+            }
+        }
+
+        function toggleEditStructure() {
+            isEditingStructure = !isEditingStructure;
+            document.getElementById("tb-edit-footer").style.display = isEditingStructure ? "flex" : "none";
+            renderStructure(originalStructure, isEditingStructure);
+        }
+
+        function cancelEditStructure() {
+            isEditingStructure = false;
+            document.getElementById("tb-edit-footer").style.display = "none";
+            renderStructure(originalStructure, false);
+        }
+
+        async function saveStructure() {
+            const chapters = [];
+            const chapterDivs = document.querySelectorAll('[data-chapter][data-field="title"]');
+            chapterDivs.forEach(chInput => {
+                const ci = parseInt(chInput.dataset.chapter);
+                if (!chapters[ci]) chapters[ci] = { title: chInput.value, topics: [] };
+            });
+
+            // Collect topics and subtopics
+            document.querySelectorAll('[data-topic][data-field="title"]').forEach(tInput => {
+                const ci = parseInt(tInput.dataset.chapter);
+                const ti = parseInt(tInput.dataset.topic);
+                if (!chapters[ci]) chapters[ci] = { title: "", topics: [] };
+                if (!chapters[ci].topics[ti]) chapters[ci].topics[ti] = { title: tInput.value, subtopics: [] };
+            });
+
+            document.querySelectorAll('[data-subtopic]').forEach(sInput => {
+                const ci = parseInt(sInput.dataset.chapter);
+                const ti = parseInt(sInput.dataset.topic);
+                const si = parseInt(sInput.dataset.subtopic);
+                if (chapters[ci] && chapters[ci].topics[ti]) {
+                    if (!chapters[ci].topics[ti].subtopics) chapters[ci].topics[ti].subtopics = [];
+                    chapters[ci].topics[ti].subtopics[si] = sInput.value;
+                }
+            });
+
+            const newStructure = { chapters: chapters.filter(c => c && c.title) };
+            try {
+                await api.put(`/textbook/${currentTextbookId}`, { structure: newStructure });
+                originalStructure = newStructure;
+                toast("Structure saved successfully!", "success");
+                cancelEditStructure();
+            } catch (e) {
+                toast("Failed to save: " + e.message, "error");
+            }
+        }
+
+        function addChapter() {
+            if (!originalStructure.chapters) originalStructure.chapters = [];
+            originalStructure.chapters.push({ title: "New Chapter", topics: [] });
+            renderStructure(originalStructure, true);
+        }
+
+        function removeChapter(ci) {
+            originalStructure.chapters.splice(ci, 1);
+            renderStructure(originalStructure, true);
+        }
+
+        function addTopic(ci) {
+            if (!originalStructure.chapters[ci].topics) originalStructure.chapters[ci].topics = [];
+            originalStructure.chapters[ci].topics.push({ title: "New Topic", subtopics: [] });
+            renderStructure(originalStructure, true);
+        }
+
+        function removeTopic(ci, ti) {
+            originalStructure.chapters[ci].topics.splice(ti, 1);
+            renderStructure(originalStructure, true);
+        }
+
+        function addSubtopic(ci, ti) {
+            if (!originalStructure.chapters[ci].topics[ti].subtopics) originalStructure.chapters[ci].topics[ti].subtopics = [];
+            originalStructure.chapters[ci].topics[ti].subtopics.push("New Subtopic");
+            renderStructure(originalStructure, true);
+        }
+
+        function removeSubtopic(ci, ti, si) {
+            originalStructure.chapters[ci].topics[ti].subtopics.splice(si, 1);
+            renderStructure(originalStructure, true);
+        }
+
+        async function loadAnalytics() {
+            const container = document.getElementById("analytics-content");
+            try {
+                const data = await api.get("/analytics/teacher");
+                const weakTopics = data.weak_topics || [];
+                const topicPerf = data.topic_performance || [];
+                container.innerHTML = `
+        <div class="stats-grid" style="margin-bottom:24px;">
+          <div class="stat-card glass indigo"><div class="stat-icon">🧪</div><div class="stat-value">${data.total_quizzes || 0}</div><div class="stat-label">Total Quizzes</div></div>
+          <div class="stat-card glass purple"><div class="stat-icon">📋</div><div class="stat-value">${data.total_attempts || 0}</div><div class="stat-label">Quiz Attempts</div></div>
+          <div class="stat-card glass cyan"><div class="stat-icon">📈</div><div class="stat-value">${data.average_score || 0}%</div><div class="stat-label">Avg Score</div></div>
+          <div class="stat-card glass emerald"><div class="stat-icon">👥</div><div class="stat-value">${data.total_students || 0}</div><div class="stat-label">Students</div></div>
+        </div>
+        <div class="glass" style="padding:24px;border-radius:var(--radius);margin-bottom:20px;">
+          <h3 style="margin-bottom:16px;">Quiz Statistics</h3>
+          ${data.quiz_stats?.length ? `<div class="table-wrapper"><table><thead><tr><th>Quiz</th><th>Topic</th><th>Attempts</th><th>Avg Score</th><th>Pass Rate</th></tr></thead><tbody>${data.quiz_stats.map(q => `<tr><td>${q.title}</td><td>${q.topic}</td><td>${q.attempt_count}</td><td>${q.avg_score}%</td><td>${q.pass_rate}%</td></tr>`).join("")
+                        }</tbody></table></div>` : `<div class="empty-state"><div class="empty-icon">📊</div><h3>No quiz data yet</h3><p style="color:var(--text-secondary);">Generate quizzes and students start attempting them to see analytics here.</p></div>`}
+        </div>
+        ${topicPerf.length ? `<div class="glass" style="padding:24px;border-radius:var(--radius);margin-bottom:20px;">
+          <h3 style="margin-bottom:16px;">📈 Topic Performance Analysis</h3>
+          <div class="table-wrapper"><table><thead><tr><th>Topic</th><th>Attempts</th><th>Avg Score</th><th>Pass Rate</th></tr></thead><tbody>${topicPerf.map(t => `<tr><td>${t.topic}</td><td>${t.attempts}</td><td>${t.average_score}%</td><td>${t.pass_rate}%</td></tr>`).join("")
+                        }</tbody></table></div>
+        </div>` : ''}
+        ${weakTopics.length ? `<div class="glass" style="padding:24px;border-radius:var(--radius);border:1px solid rgba(239,68,68,0.3);">
+          <h3 style="margin-bottom:16px;color:var(--rose);">⚠️ Topics Needing Attention</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            ${weakTopics.map(topic => `<span class="badge badge-rose">${topic}</span>`).join('')}
+          </div>
+          <p style="color:var(--text-secondary);font-size:.9rem;">Students are struggling with these topics. Consider additional practice, review sessions, or targeted worksheets.</p>
+        </div>` : ''}`;
+            } catch (e) { toast("Failed to load analytics", "error"); }
+        }
+
+        // Form submissions
+        document.getElementById("upload-tb-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("tb-upload-btn");
+            btn.disabled = true; 
+            btn.textContent = "Uploading...";
+            
+            const fd = new FormData();
+            fd.append("file", document.getElementById("tb-file").files[0]);
+            fd.append("title", document.getElementById("tb-title").value);
+            fd.append("subject", document.getElementById("tb-subject").value);
+            fd.append("grade", document.getElementById("tb-grade").value);
+            
+            try {
+                const r = await api.upload("/textbook/upload", fd);
+                
+                if (r.status === "processing") {
+                    // Async processing - poll for status
+                    toast("📤 Textbook uploaded! Processing in background...", "info", 3000);
+                    closeModal("upload-tb-modal");
+                    
+                    // Poll status every 3 seconds
+                    const textbookId = r.id;
+                    const pollInterval = setInterval(async () => {
+                        try {
+                            const status = await api.get(`/textbook/${textbookId}/status`);
+                            
+                            if (status.status === "ready") {
+                                clearInterval(pollInterval);
+                                toast("✅ Textbook processed successfully!", "success");
+                                loadTextbooks();
+                            } else if (status.status === "error") {
+                                clearInterval(pollInterval);
+                                toast("❌ Processing failed: " + (status.error || "Unknown error"), "error");
+                                loadTextbooks();
+                            } else {
+                                // Still processing - show progress
+                                const progress = status.progress || 0;
+                                console.log(`Processing: ${progress}% - ${status.status}`);
+                            }
+                        } catch (e) {
+                            clearInterval(pollInterval);
+                            console.error("Status check failed:", e);
+                        }
+                    }, 3000);
+                    
+                    // Stop polling after 5 minutes
+                    setTimeout(() => clearInterval(pollInterval), 300000);
+                } else {
+                    // Sync processing (old behavior)
+                    toast("✅ Textbook processed!", "success");
+                    closeModal("upload-tb-modal");
+                    loadTextbooks();
+                }
+            } catch (e) { 
+                toast(e.message, "error"); 
+            }
+            
+            btn.disabled = false; 
+            btn.textContent = "Upload & Process";
+        });
+
+        document.getElementById("gen-quiz-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("gen-quiz-btn");
+            btn.disabled = true; 
+            btn.textContent = "🤖 AI is generating...";
+            
+            try {
+                const chapter = document.getElementById("q-chapter")?.value || "";
+                
+                // Use enhanced API method
+                const result = await API.generateQuiz({
+                    title: document.getElementById("q-title").value,
+                    topic: document.getElementById("q-topic").value,
+                    chapter: chapter,
+                    textbook_id: document.getElementById("q-textbook").value,
+                    question_type: document.getElementById("q-type").value,
+                    difficulty: document.getElementById("q-diff").value,
+                    count: parseInt(document.getElementById("q-count").value),
+                    marks: parseInt(document.getElementById("q-marks").value)
+                });
+                
+                toast(`✅ Quiz generated with ${result.quiz.questions?.length || 0} questions!`, "success");
+                closeModal("gen-quiz-modal");
+                loadQuizzes();
+                loadOverview();
+            } catch (e) { 
+                console.error("Quiz generation error:", e);
+                if (e.message.includes("Only teachers") || e.message.includes("teacher can generate")) {
+                    toast("⚠️ Access Denied: You must be logged in as a Teacher to generate content.", "error", 6000);
+                } else {
+                    toast(e.message || "Failed to generate quiz. Please try again.", "error");
+                }
+            }
+            btn.disabled = false; 
+            btn.textContent = "✨ Generate Quiz";
+        });
+
+        document.getElementById("gen-ws-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("gen-ws-btn");
+            btn.disabled = true; btn.textContent = "Generating...";
+            try {
+                const chapter = document.getElementById("ws-chapter")?.value || "";
+                await api.post("/worksheet/generate", {
+                    topic: document.getElementById("ws-topic").value,
+                    chapter: chapter,
+                    textbook_id: document.getElementById("ws-tb").value
+                });
+                toast("Worksheet generated! 📝", "success"); closeModal("gen-ws-modal"); loadWorksheets();
+            } catch (e) { 
+                if (e.message.includes("Only teachers") || e.message.includes("teacher can generate")) {
+                    toast("⚠️ Access Denied: You must be logged in as a Teacher to generate content. Please log out and log in with a teacher account.", "error", 6000);
+                } else {
+                    toast(e.message, "error");
+                }
+            }
+            btn.disabled = false; btn.textContent = "✨ Generate";
+        });
+
+        document.getElementById("gen-fc-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("gen-fc-btn");
+            btn.disabled = true; btn.textContent = "Generating...";
+            try {
+                const chapter = document.getElementById("fc-chapter")?.value || "";
+                await api.post("/flashcard/generate", {
+                    topic: document.getElementById("fc-topic").value,
+                    chapter: chapter,
+                    textbook_id: document.getElementById("fc-tb").value,
+                    classroom_id: document.getElementById("fc-classroom").value
+                });
+                toast("Flashcards generated! 🃏", "success"); closeModal("gen-fc-modal"); loadFlashcards();
+            } catch (e) { 
+                if (e.message.includes("Only teachers") || e.message.includes("teacher can generate")) {
+                    toast("⚠️ Access Denied: You must be logged in as a Teacher to generate content. Please log out and log in with a teacher account.", "error", 6000);
+                } else {
+                    toast(e.message, "error");
+                }
+            }
+            btn.disabled = false; btn.textContent = "✨ Generate";
+        });
+
+        document.getElementById("create-cls-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+                await api.post("/classroom/create", { name: document.getElementById("cls-name").value, subject: document.getElementById("cls-subject").value, grade: document.getElementById("cls-grade").value });
+                toast("Classroom created! 🏫", "success"); closeModal("create-cls-modal"); loadClassrooms();
+            } catch (e) { toast(e.message, "error"); }
+        });
+
+        document.getElementById("add-student-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+                const r = await api.post("/auth/create-student", { 
+                    name: document.getElementById("st-name").value, 
+                    email: document.getElementById("st-email").value, 
+                    grade: document.getElementById("st-grade").value,
+                    password: document.getElementById("st-pwd").value, 
+                    classroom_id: currentClassroomId 
+                });
+                if (currentClassroomId && r.student) {
+                    await api.post(`/classroom/${currentClassroomId}/enroll`, { student_id: r.student.id });
+                }
+                toast("Student added! 👨‍🎓", "success"); closeModal("add-student-modal");
+                if (currentClassroomId) openClassroom(currentClassroomId, "Classroom");
+            } catch (e) { toast(e.message, "error"); }
+        });
+
+        // Load overview on start
+        loadOverview();
+
+        // Function to view quiz questions
+        async function viewQuizQuestions(quizId) {
+            try {
+                const quiz = await api.get(`/quiz/${quizId}`);
+                document.getElementById('quiz-questions-title').textContent = quiz.title;
+
+                const questionsHTML = quiz.questions.map((q, idx) => `
+                    <div class="glass" style="padding:16px;margin-bottom:12px;border-radius:var(--radius);">
+                        <div style="display:flex;align-items:flex-start;gap:8px;">
+                            <strong style="min-width:25px;">${idx + 1}.</strong>
+                            <div style="flex:1;">
+                                <p style="margin:0 0 10px 0;font-weight:500;">${q.question}</p>
+                                ${q.options ? `
+                                    <div style="display:flex;flex-direction:column;gap:6px;margin-left:25px;">
+                                        ${Object.entries(q.options).map(([key, value]) => `
+                                            <div style="display:flex;align-items:flex-start;gap:6px;">
+                                                <span style="font-weight:bold;">${key}.</span>
+                                                <span>${value}</span>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                    <div style="margin-top:10px;margin-left:25px;font-style:italic;font-size:.85rem;color:var(--text-muted);">
+                                        <strong>Correct Answer:</strong> ${q.correct_answer}<br>
+                                        <strong>Explanation:</strong> ${q.explanation}
+                                    </div>
+                                ` : `
+                                    <div style="margin-left:25px;font-style:italic;font-size:.85rem;color:var(--text-muted);">
+                                        <strong>Type:</strong> Short Answer<br>
+                                        <strong>Explanation:</strong> ${q.explanation}
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('quiz-questions-container').innerHTML = questionsHTML || '<div class="empty-state"><div class="empty-icon">📄</div><h3>No questions found</h3></div>';
+                openModal('quiz-questions-modal');
+            } catch (e) {
+                console.error("Failed to load quiz questions:", e);
+                toast("Failed to load quiz questions: " + e.message, "error");
+            }
+        }
+    /* ── Attendance Logic ── */
+        async function loadAttendanceTab() {
+            // Set today's date if empty
+            if (!document.getElementById("attendance-date").value) {
+                const today = new Date();
+                const dd = String(today.getDate()).padStart(2, '0');
+                const mm = String(today.getMonth() + 1).padStart(2, '0'); // January is 0!
+                const yyyy = today.getFullYear();
+                document.getElementById("attendance-date").value = yyyy + '-' + mm + '-' + dd;
+            }
+
+            const select = document.getElementById("attendance-classroom");
+            select.innerHTML = '<option value="">Loading classrooms...</option>';
+            try {
+                const classes = await api.get("/classroom/list");
+                if (classes.length === 0) {
+                    select.innerHTML = '<option value="">No classrooms found</option>';
+                    return;
+                }
+                select.innerHTML = '<option value="">-- Choose Classroom --</option>' + 
+                    classes.map(c => `<option value="${c._id}">${c.name} (${c.students?.length || 0} students)</option>`).join("");
+            } catch (e) {
+                console.error("Failed to load classrooms", e);
+                select.innerHTML = '<option value="">Failed to load classrooms</option>';
+                toast("Could not load classrooms for attendance", "error");
+            }
+        }
+
+        async function loadAttendanceData() {
+            const clsId = document.getElementById("attendance-classroom").value;
+            const date = document.getElementById("attendance-date").value;
+            const container = document.getElementById("attendance-list");
+            const saveBtn = document.getElementById("save-attendance-btn");
+
+            if (!clsId || !date) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📅</div>
+                        <h3>Select both classroom and date</h3>
+                        <p style="color:var(--text-muted);">Please select a classroom and valid date to mark attendance.</p>
+                    </div>`;
+                saveBtn.disabled = true;
+                return;
+            }
+
+            container.innerHTML = `<div class="loading-wrapper"><div class="spinner"></div></div>`;
+            saveBtn.disabled = true;
+
+            try {
+                // 1. Fetch classroom to get students
+                const clsInfo = await api.get(`/classroom/${clsId}`);
+                if (!clsInfo || !clsInfo.student_details || clsInfo.student_details.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">👥</div>
+                            <h3>No students</h3>
+                            <p style="color:var(--text-muted);">There are no students in this classroom.</p>
+                        </div>`;
+                    return;
+                }
+
+                // 2. Fetch attendance for this date
+                const attData = await api.get(`/classroom/${clsId}/attendance?date=${date}`);
+                let presentIds = new Set();
+                
+                // If attendance already exists for this date, load it (it will be an array of records, but filtered to 1 date)
+                if (attData && attData.length > 0) {
+                    const record = attData[0]; // because we filtered by date
+                    if (record && record.present) {
+                        record.present.forEach(id => presentIds.add(id));
+                    }
+                } else {
+                    // Default everyone to present
+                    clsInfo.student_details.forEach(s => presentIds.add(s._id));
+                }
+
+                // 3. Render student list
+                const students = clsInfo.student_details.sort((a,b) => a.name.localeCompare(b.name));
+                
+                let html = `
+                    <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+                        <h3 style="font-size: 1.1rem; color: var(--text-primary);">Student Roster</h3>
+                        <div style="display:flex; gap: 8px;">
+                            <button class="btn btn-ghost btn-sm" onclick="toggleAllAttendance(true)">Mark All Present</button>
+                            <button class="btn btn-ghost btn-sm" onclick="toggleAllAttendance(false)">Mark All Absent</button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table style="width: 100%;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">Status</th>
+                                    <th>Student Name</th>
+                                    <th>Email</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-tbody">
+                                ${students.map(s => {
+                                    const isPresent = presentIds.has(s._id);
+                                    return `
+                                        <tr data-student-id="${s._id}">
+                                            <td>
+                                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 4px;">
+                                                    <input type="checkbox" class="attendance-checkbox" value="${s._id}" ${isPresent ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--emerald);">
+                                                </label>
+                                            </td>
+                                            <td style="font-weight: 500;">${s.name}</td>
+                                            <td style="color: var(--text-muted);">${s.email}</td>
+                                        </tr>
+                                    `;
+                                }).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                
+                container.innerHTML = html;
+                saveBtn.disabled = false;
+                
+            } catch (e) {
+                console.error("Failed to load attendance details:", e);
+                container.innerHTML = `<div class="error-msg text-center" style="padding:20px;color:var(--rose);">Failed to load students. ${e.message}</div>`;
+            }
+        }
+
+        function toggleAllAttendance(setPresent) {
+            const checkboxes = document.querySelectorAll('.attendance-checkbox');
+            checkboxes.forEach(cb => cb.checked = setPresent);
+        }
+
+        async function saveAttendance() {
+            const clsId = document.getElementById("attendance-classroom").value;
+            const date = document.getElementById("attendance-date").value;
+            
+            if (!clsId || !date) return toast("Classroom and date missing", "error");
+
+            const presentCheckboxes = document.querySelectorAll('.attendance-checkbox:checked');
+            const presentList = Array.from(presentCheckboxes).map(cb => cb.value);
+
+            const btn = document.getElementById("save-attendance-btn");
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<div class="spinner spinner-sm"></div> Saving...`;
+            btn.disabled = true;
+
+            try {
+                const res = await api.post(`/classroom/${clsId}/attendance`, {
+                    date: date,
+                    present: presentList
+                });
+                
+                toast(`Attendance saved! ${res.present} present, ${res.absent} absent.`, "success");
+            } catch (e) {
+                console.error("Failed to save attendance:", e);
+                toast(e.message || "Failed to save attendance", "error");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>

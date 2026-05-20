@@ -1,0 +1,510 @@
+📘 PRODUCT REQUIREMENTS DOCUMENT (PRD)
+1. 🧭 Product Overview
+Product Name
+
+EduSphere - Immersive and AI-powered Platform
+
+Product Vision
+
+Build an intelligent learning ecosystem that converts textbooks into structured AI-powered content and enhances conceptual understanding through an independent interactive 3D exploration module available to both teachers and students under EduSphere platform.
+
+🔴 Design Rule:
+3D is exploratory, not teacher-assigned.
+
+Problem Statement
+Teachers struggle with
+Manual content preparation
+
+Time-consuming quiz creation
+
+Limited visualization tools
+
+Students struggle with:
+
+Passive reading
+
+Poor conceptual clarity
+
+Lack of instant doubt support
+
+Solution Summary
+
+The platform provides:
+
+AI textbook structuring
+
+Auto quiz & worksheet generation
+
+AI doubt solver
+
+Classroom management
+
+Independent 3D exploration library
+
+Performance analytics
+
+⚠️ Important:
+3D models are not assigned by teachers — they are self-exploration tools.
+
+2. 🎯 Product Goals & KPIs
+Primary Goals
+
+Reduce teacher workload ≥ 60%
+
+Improve student conceptual understanding
+
+Enable AI-assisted learning
+
+Increase engagement via 3D exploration
+
+Success Metrics
+Metric	Target
+Textbook structuring accuracy	≥ 90%
+Quiz generation success	≥ 95%
+AI tutor satisfaction	≥ 4/5
+Student 3D interaction rate	≥ 65%
+Teacher 3D preview usage	≥ 50%
+Avg API response	< 3 sec
+3. 👥 User Roles
+3.1 Admin
+
+Purpose: Platform governance & content control
+
+Responsibilities
+
+Manage users
+
+Manage 3D model library
+
+Monitor platform analytics
+
+System configuration
+
+Content moderation
+
+3.2 Teacher
+
+Purpose: Content generator & classroom manager
+
+Needs
+
+Upload textbooks
+
+Generate quizzes
+
+Manage classrooms
+
+Preview 3D models for teaching aid
+
+Track performance
+
+⚠️ Restriction:
+❌ Cannot assign 3D models
+❌ Cannot control student 3D access
+
+3.3 Student
+
+Purpose: Self-paced learner
+
+Needs
+
+Study structured content
+
+Attempt quizzes
+
+Use AI tutor
+
+Explore 3D models independently
+
+Track progress
+
+4. 🔐 Role-Based Access Control (RBAC)
+Feature	Admin	Teacher	Student
+User management	✅	❌	❌
+Textbook upload	❌	✅	❌
+AI generation	❌	✅	❌
+Classroom creation	❌	✅	❌
+Student credential creation	❌	✅	❌
+Quiz attempt	❌	❌	✅
+AI Tutor	❌	❌	✅
+3D model viewing	❌	✅ (preview)	✅ (explore)
+3D assignment	❌	❌	❌
+3D library management	✅	❌	❌
+Analytics dashboard	✅	✅	Limited
+
+✅ Constraint enforced
+
+5. 🧠 MODULE A — AI CONTENT INTELLIGENCE (≈50%)
+A1. Authentication & User Management
+Functional Requirements
+
+Teacher/Admin registration
+
+Student login via teacher credentials
+
+JWT authentication
+
+bcrypt password hashing
+
+Role-based routing
+
+Session timeout
+
+Non-Functional
+
+Login < 2 seconds
+
+10k concurrent users
+
+A2. Textbook Processing Engine
+Teacher Flow
+
+Upload → Extract → Classify → Review → Save
+
+Functional Requirements
+
+PDF upload
+
+Text extraction
+
+AI hierarchical classification:
+
+Chapters
+
+Topics
+
+Subtopics
+
+Editable hierarchy
+
+Version control
+
+Processing status indicator
+
+Acceptance Criteria
+
+≥ 90% accuracy
+
+< 2 minutes processing
+
+A3. AI Quiz Generator
+Question Types
+
+MCQ
+
+True/False
+
+Short answer
+
+Teacher Controls
+
+Difficulty level
+
+Number of questions
+
+Topic selection
+
+Marks per question
+
+Shuffle option
+
+System Behavior
+
+Context-aware generation
+
+Auto answer key
+
+Auto evaluation
+
+A4. Worksheet Generator
+
+Practice questions
+
+Fill-in-the-blanks
+
+Descriptive questions
+
+Export to PDF
+
+A5. Flashcard Generator
+
+Term-definition pairs
+
+Concept summaries
+
+Topic grouping
+
+A6. AI Tutor (Student)
+Capabilities
+
+Context-aware doubt solving
+
+Multi-turn conversation
+
+Step-by-step explanations
+
+Safety filtering
+
+Session memory
+
+Modes
+ Text chat
+ Voice
+
+Guardrails
+
+Grounded to textbook
+
+Hallucination reduction
+
+Response length control
+
+🧊 MODULE B — 3D INTERACTIVE EXPLORATION (≈50%)
+
+🔴 Design Principle: Exploratory Learning Module
+
+B1. 3D Model Library (Admin)
+Admin Capabilities
+
+Upload existing models
+
+Tag metadata:
+
+Subject
+
+Chapter
+
+Topic
+
+Difficulty
+
+Enable/disable models
+
+Version management
+
+Supported Formats
+
+GLB
+
+glTF
+
+Model Constraints (MANDATORY)
+
+Size ≤ 10 MB 
+
+Draco compression recommended
+
+Mobile-optimized
+
+B2. Teacher 3D Preview
+Purpose
+
+Lesson preparation
+
+Concept demonstration planning
+
+Familiarization
+
+Features
+
+Browse library
+
+Search/filter
+
+Interactive preview
+
+View metadata
+
+Fullscreen mode
+
+⚠️ Teachers cannot push models to students
+
+B3. Student 3D Exploration
+Access Pattern
+
+Students independently explore via:
+
+Subject browser
+
+Topic filter
+
+Search
+
+Viewer Controls
+
+Rotate
+
+Zoom
+
+Pan
+
+Reset view
+
+Fullscreen
+
+Learning Aids
+
+MVP
+
+Description panel
+
+Labels
+Voice explanation
+
+Hotspots
+
+Guided tour
+
+6. 🔗 AI–3D Relationship Rules
+Allowed
+
+AI recommends models in tutor chat
+
+Analytics track usage
+
+Topic tagging links models
+
+Not Allowed 
+Teacher assigning models
+
+AI manipulating 3D
+
+AI generating models
+
+AR + AI fusion
+
+7. 📊 Analytics Module
+Teacher Analytics
+
+Class performance
+
+Topic weaknesses
+
+Quiz statistics
+
+Attendance trends
+
+Student Analytics
+
+Personal progress
+
+Quiz history
+
+Weak areas
+
+3D usage time
+
+Admin Analytics
+
+Active users
+
+Platform usage
+
+Storage metrics
+
+Model usage
+
+8. 🏗 Technical Architecture
+Frontend
+
+HTML
+
+CSS
+
+JavaScript
+
+Backend
+
+Python Flask (modular)
+
+Database
+
+MongoDB
+
+AI Layer
+
+Gemini Flash
+
+Modular AI pipeline
+
+3D Engine
+
+Three.js
+
+WebGL
+
+Future AR 
+WebXR
+
+Marker-based AR
+
+9. 🚀 MVP Scope (FINAL LOCK)
+Must Have
+
+Authentication
+
+Textbook structuring
+
+Quiz generator
+
+Classroom management
+
+AI tutor (text)
+
+3D explorer (independent)
+
+Basic analytics
+
+Should Have
+
+Worksheets
+
+Flashcards
+
+Engagement analytics
+
+Model recommendations
+
+Future
+
+Voice tutor
+
+AR mode
+
+Adaptive learning
+
+Recommendation engine
+
+10. 🔒 Security Requirements
+
+JWT authentication
+
+bcrypt hashing
+
+HTTPS enforced
+
+File validation
+
+Rate limiting
+
+Role enforcement
+
+Input sanitization
+
+11. ⚡ Non-Functional Requirements
+Category	Requirement
+API response	< 3 sec
+Availability	99%
+Scalability	10k users
+3D load time	< 3 sec
+FPS	≥ 30
+Mobile	Responsive
+Accessibility	Basic WCAG
+
+12. 🧪 Risks & Mitigation
+Risk	Mitigation
+Heavy models	Compression + LOD
+Low-end lag	Auto quality
+AI hallucination	Context grounding
+Large PDFs	File limits
+User misuse	Strict RBAC

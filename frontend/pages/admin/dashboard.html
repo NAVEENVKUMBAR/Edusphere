@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Admin Dashboard — AI-3D Learning</title>
+    <link rel="icon" type="image/png" href="../../assets/images/favicon.png">
+    <link rel="icon" type="image/x-icon" href="../../assets/images/favicon.ico">
+    <link rel="apple-touch-icon" href="../../assets/images/logo.png">
+    <link rel="stylesheet" href="../../css/main.css">
+    <style>
+        .add-teacher-form {
+            background: rgba(99, 102, 241, .06);
+            border: 1px solid rgba(99, 102, 241, .2);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .add-teacher-form h3 {
+            margin-bottom: 16px;
+        }
+
+        .add-teacher-row {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .add-teacher-row .form-group {
+            flex: 1;
+            margin: 0;
+        }
+
+        .credentials-card {
+            display: none;
+            background: rgba(16, 185, 129, .08);
+            border: 1.5px solid rgba(16, 185, 129, .35);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            margin-top: 16px;
+        }
+
+        .credentials-card h4 {
+            color: #10b981;
+            margin-bottom: 12px;
+        }
+
+        .cred-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(16, 185, 129, .15);
+            font-size: .9rem;
+        }
+
+        .cred-row:last-child {
+            border-bottom: none;
+        }
+
+        .cred-label {
+            color: var(--text-muted);
+            min-width: 80px;
+        }
+
+        .cred-value {
+            font-family: monospace;
+            font-size: .95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: rgba(16, 185, 129, .1);
+            padding: 4px 10px;
+            border-radius: 6px;
+            word-break: break-all;
+        }
+
+        .cred-note {
+            margin-top: 12px;
+            font-size: .8rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-mesh"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <img src="../../assets/images/logo.png" alt="EduSphere" style="height: 40px; width: auto;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+            <div style="display:none;">
+                <div class="logo-icon">🧠</div>
+                <div class="logo-text"><span>EduSphere</span></div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <p class="nav-section-title">Administration</p>
+            <a class="nav-item active" href="dashboard.html" data-tab-trigger="overview"><span
+                    class="nav-icon">📊</span> Overview</a>
+            <a class="nav-item" href="models.html"><span class="nav-icon">🌐</span> 3D Model Library</a>
+            <p class="nav-section-title">Users</p>
+            <a class="nav-item" href="#" onclick="showSection('users')"><span class="nav-icon">👥</span> Manage
+                Users</a>
+            <p class="nav-section-title">System</p>
+            <a class="nav-item" href="#" onclick="logout()"><span class="nav-icon">🚪</span> Logout</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar" id="user-avatar">A</div>
+                <div class="user-details">
+                    <div class="user-name" id="user-name">Admin</div>
+                    <div class="user-role" id="user-role">admin</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <!-- Overview Section -->
+        <section id="section-overview">
+            <div class="page-header">
+                <h1>Admin Dashboard 👑</h1>
+                <p>Platform governance &amp; analytics overview</p>
+            </div>
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card glass indigo">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-value" id="stat-users">—</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+                <div class="stat-card glass purple">
+                    <div class="stat-icon">👩‍🏫</div>
+                    <div class="stat-value" id="stat-teachers">—</div>
+                    <div class="stat-label">Teachers</div>
+                </div>
+                <div class="stat-card glass cyan">
+                    <div class="stat-icon">👨‍🎓</div>
+                    <div class="stat-value" id="stat-students">—</div>
+                    <div class="stat-label">Students</div>
+                </div>
+                <div class="stat-card glass emerald">
+                    <div class="stat-icon">🌐</div>
+                    <div class="stat-value" id="stat-models">—</div>
+                    <div class="stat-label">3D Models</div>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="glass" style="padding:24px;border-radius:var(--radius);">
+                    <h3 style="margin-bottom:16px;">📚 Platform Activity</h3>
+                    <div style="display:flex;flex-direction:column;gap:12px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="color:var(--text-secondary)">Textbooks Uploaded</span>
+                            <span class="badge badge-indigo" id="stat-textbooks">—</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="color:var(--text-secondary)">Quizzes Generated</span>
+                            <span class="badge badge-purple" id="stat-quizzes">—</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="color:var(--text-secondary)">Quiz Attempts</span>
+                            <span class="badge badge-emerald" id="stat-attempts">—</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="color:var(--text-secondary)">AI Tutor Sessions</span>
+                            <span class="badge badge-cyan" id="stat-sessions">—</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass" style="padding:24px;border-radius:var(--radius);">
+                    <h3 style="margin-bottom:16px;">🌐 Top 3D Models</h3>
+                    <div id="top-models-list">
+                        <div class="loading-wrapper">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Users Section -->
+        <section id="section-users" style="display:none;">
+            <div class="page-header">
+                <h1>Manage Users 👥</h1>
+                <p>Add teachers and control all platform users</p>
+                <div
+                    style="margin-top:20px;display:flex;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px;">
+                    <button class="btn btn-primary" id="tab-staff" onclick="switchUsersTab('staff')">Staff &
+                        Teachers</button>
+                    <button class="btn btn-ghost" id="tab-students" onclick="switchUsersTab('students')">Students by
+                        Classroom</button>
+                </div>
+            </div>
+
+            <!-- STAFF TAB -->
+            <div id="users-tab-staff">
+                <!-- Add Teacher Form -->
+                <div class="add-teacher-form glass">
+                    <h3>➕ Add New Teacher</h3>
+                    <p style="color:var(--text-secondary);font-size:.85rem;margin-bottom:16px;">
+                        Enter the teacher's full name. Login credentials will be auto-generated and shown below.
+                    </p>
+                    <div class="add-teacher-row">
+                        <div class="form-group">
+                            <label class="form-label">Teacher's Full Name</label>
+                            <input type="text" id="teacher-name-input" class="form-control"
+                                placeholder="e.g. Nikhil Kumar">
+                        </div>
+                        <button class="btn btn-primary" id="add-teacher-btn" onclick="addTeacher()"
+                            style="white-space:nowrap;">
+                            Create Account
+                        </button>
+                    </div>
+                    <!-- Credentials reveal card -->
+                    <div class="credentials-card" id="credentials-card">
+                        <h4>✅ Teacher Account Created!</h4>
+                        <div class="cred-row">
+                            <span class="cred-label">Name</span>
+                            <span class="cred-value" id="cred-name">—</span>
+                        </div>
+                        <div class="cred-row">
+                            <span class="cred-label">Email</span>
+                            <span class="cred-value" id="cred-email">—</span>
+                        </div>
+                        <div class="cred-row">
+                            <span class="cred-label">Password</span>
+                            <span class="cred-value" id="cred-password">—</span>
+                        </div>
+                        <p class="cred-note">⚠️ Share these credentials with the teacher. This is the only time the
+                            password is shown.</p>
+                    </div>
+                </div>
+
+                <!-- Staff Table -->
+                <div class="glass" style="border-radius:var(--radius);overflow:hidden;">
+                    <div class="table-wrapper">
+                        <table id="staff-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Joined</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staff-tbody">
+                                <tr>
+                                    <td colspan="6">
+                                        <div class="loading-wrapper">
+                                            <div class="spinner"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STUDENTS TAB -->
+            <div id="users-tab-students" style="display:none;">
+                <div id="students-container">
+                    <div class="loading-wrapper">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="../../js/api.js"></script>
+    <script>
+        /* IIFE to avoid scope conflicts with api.js const declarations */
+        (() => {
+            const adminUser = requireAuth(["admin"]);
+            if (adminUser) {
+                renderSidebarUser();
+                loadAnalytics();
+                loadUsers();
+            }
+
+            function showSection(name) {
+                document.querySelectorAll("main > section").forEach(sec => sec.style.display = "none");
+                document.getElementById("section-" + name).style.display = "block";
+                document.querySelectorAll(".nav-item").forEach(nav => nav.classList.remove("active"));
+            }
+
+            function switchUsersTab(tab) {
+                if (tab === 'staff') {
+                    document.getElementById("tab-staff").className = "btn btn-primary";
+                    document.getElementById("tab-students").className = "btn btn-ghost";
+                    document.getElementById("users-tab-staff").style.display = "block";
+                    document.getElementById("users-tab-students").style.display = "none";
+                } else {
+                    document.getElementById("tab-staff").className = "btn btn-ghost";
+                    document.getElementById("tab-students").className = "btn btn-primary";
+                    document.getElementById("users-tab-staff").style.display = "none";
+                    document.getElementById("users-tab-students").style.display = "block";
+                }
+            }
+
+            async function loadAnalytics() {
+                try {
+                    const data = await api.get("/analytics/admin");
+                    document.getElementById("stat-users").textContent = data.users.total;
+                    document.getElementById("stat-teachers").textContent = data.users.teachers;
+                    document.getElementById("stat-students").textContent = data.users.students;
+                    document.getElementById("stat-models").textContent = data.models_3d.total;
+                    document.getElementById("stat-textbooks").textContent = data.total_textbooks;
+                    document.getElementById("stat-quizzes").textContent = data.total_quizzes;
+                    document.getElementById("stat-attempts").textContent = data.total_quiz_attempts;
+                    document.getElementById("stat-sessions").textContent = data.total_tutor_sessions;
+
+                    const topModels = data.models_3d.top_models || [];
+                    document.getElementById("top-models-list").innerHTML = topModels.length
+                        ? topModels.map(function (m) {
+                            var mins = Math.floor((m.total_time_spent || 0) / 60);
+                            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">'
+                                + '<div style="flex:1;"><div style="font-size:.9rem;font-weight:500;">' + m.name + '</div>'
+                                + '<div style="font-size:.75rem;color:var(--text-muted);">' + m.subject + '</div></div>'
+                                + '<div style="display:flex;gap:8px;align-items:center;">'
+                                + '<span class="badge badge-indigo">👁️ ' + (m.usage_count || 0) + '</span>'
+                                + (mins > 0 ? '<span class="badge badge-cyan">⏱️ ' + mins + 'm</span>' : '')
+                                + '</div></div>';
+                        }).join("")
+                        : "<div class='empty-state'><div class='empty-icon'>📭</div><h3>No models yet</h3><p style='color:var(--text-secondary);'>Upload 3D models to see usage statistics here.</p></div>";
+                } catch (e) { toast("Failed to load analytics", "error"); }
+            }
+
+            function renderClassroomBlock(c, classStudents) {
+                let html = '<div class="glass" style="border-radius:var(--radius);overflow:hidden;margin-bottom:24px;">'
+                    + '<div style="padding:16px 24px;background:rgba(255,255,255,0.03);border-bottom:1px solid var(--border);">'
+                    + '<h3 style="margin:0;">👥 ' + c.name + ' <span style="font-size:.85rem;color:var(--text-muted);font-weight:normal;margin-left:8px;">' + (c.subject ? c.subject + ' - ' + c.grade : '') + '</span></h3>'
+                    + '</div>'
+                    + '<div class="table-wrapper"><table style="margin:0;"><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody>';
+
+                html += classStudents.map(function (u) {
+                    return '<tr>'
+                        + '<td><strong>' + u.name + '</strong></td>'
+                        + '<td style="color:var(--text-secondary)">' + u.email + '</td>'
+                        + '<td><span class="badge badge-' + (u.is_active !== false ? "emerald" : "rose") + '">' + (u.is_active !== false ? "Active" : "Inactive") + '</span></td>'
+                        + '<td style="color:var(--text-muted)">' + fmtDate(u.created_at) + '</td>'
+                        + '<td><button class="btn btn-ghost btn-sm" onclick="toggleUser(\'' + u._id + '\',\'' + u.name.replace(/'/g, "\\'") + '\')">'
+                        + (u.is_active !== false ? "🔒 Deactivate" : "✅ Activate")
+                        + '</button></td></tr>';
+                }).join("");
+
+                html += '</tbody></table></div></div>';
+                return html;
+            }
+
+            async function loadUsers() {
+                try {
+                    // Fetch users and classrooms concurrently
+                    const [allUsers, classrooms] = await Promise.all([
+                        api.get("/auth/users"),
+                        api.get("/classroom/list").catch(() => [])
+                    ]);
+
+                    const staff = allUsers.filter(u => u.role === "admin" || u.role === "teacher");
+                    const students = allUsers.filter(u => u.role === "student");
+
+                    // 1. Render Staff & Teachers Table
+                    const staffTbody = document.getElementById("staff-tbody");
+                    staffTbody.innerHTML = staff.map(function (u) {
+                        return '<tr>'
+                            + '<td><strong>' + u.name + '</strong></td>'
+                            + '<td style="color:var(--text-secondary)">' + u.email + '</td>'
+                            + '<td><span class="badge badge-' + (u.role === "admin" ? "purple" : "indigo") + '">' + u.role + '</span></td>'
+                            + '<td><span class="badge badge-' + (u.is_active !== false ? "emerald" : "rose") + '">' + (u.is_active !== false ? "Active" : "Inactive") + '</span></td>'
+                            + '<td style="color:var(--text-muted)">' + fmtDate(u.created_at) + '</td>'
+                            + '<td><button class="btn btn-ghost btn-sm" onclick="toggleUser(\'' + u._id + '\',\'' + u.name.replace(/'/g, "\\'") + '\')">'
+                            + (u.is_active !== false ? "🔒 Deactivate" : "✅ Activate")
+                            + '</button></td></tr>';
+                    }).join("");
+
+                    // 2. Render Students grouped by Classroom
+                    const studentsContainer = document.getElementById("students-container");
+                    if (students.length === 0) {
+                        studentsContainer.innerHTML = "<div class='empty-state'><div class='empty-icon'>👨‍🎓</div><h3>No Students Yet</h3><p style='color:var(--text-secondary);'>No student accounts exist on the platform.</p></div>";
+                        return;
+                    }
+
+                    const studentMap = {};
+                    students.forEach(s => studentMap[s._id] = s);
+
+                    const assignedIds = new Set();
+                    let studentsHtml = "";
+
+                    classrooms.forEach(c => {
+                        const classStudents = (c.students || []).map(id => studentMap[id]).filter(s => s);
+                        if (classStudents.length === 0) return;
+                        classStudents.forEach(s => assignedIds.add(s._id));
+                        studentsHtml += renderClassroomBlock(c, classStudents);
+                    });
+
+                    // Unassigned Students
+                    const unassignedStudents = students.filter(s => !assignedIds.has(s._id));
+                    if (unassignedStudents.length > 0) {
+                        studentsHtml += renderClassroomBlock(
+                            { name: "Unassigned Students", subject: "Not in any classroom", grade: "" },
+                            unassignedStudents
+                        );
+                    }
+
+                    if (!studentsHtml) {
+                        studentsHtml = "<div class='glass' style='padding:24px;text-align:center;'>No student data available.</div>";
+                    }
+
+                    studentsContainer.innerHTML = studentsHtml;
+
+                } catch (e) { toast("Failed to load users", "error"); }
+            }
+
+            async function toggleUser(id, name) {
+                if (!confirm("Toggle account status for " + name + "?")) return;
+                try {
+                    const r = await api.put("/auth/users/" + id + "/toggle");
+                    toast(r.message, "success");
+                    loadUsers();
+                } catch (e) { toast(e.message, "error"); }
+            }
+
+            async function addTeacher() {
+                const name = document.getElementById("teacher-name-input").value.trim();
+                if (!name) { toast("Please enter the teacher's full name.", "error"); return; }
+                const btn = document.getElementById("add-teacher-btn");
+                btn.disabled = true;
+                btn.textContent = "Creating...";
+                document.getElementById("credentials-card").style.display = "none";
+                try {
+                    const r = await api.post("/auth/admin/add-teacher", { name: name });
+                    const t = r.teacher;
+                    document.getElementById("cred-name").textContent = t.name;
+                    document.getElementById("cred-email").textContent = t.email;
+                    document.getElementById("cred-password").textContent = t.password;
+                    document.getElementById("credentials-card").style.display = "block";
+                    document.getElementById("teacher-name-input").value = "";
+                    toast("Teacher account created!", "success");
+                    loadUsers();
+                } catch (e) {
+                    toast(e.message || "Failed to create teacher.", "error");
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = "Create Account";
+                }
+            }
+
+            /* Expose handlers used by inline onclick attributes */
+            window.showSection = showSection;
+            window.switchUsersTab = switchUsersTab;
+            window.toggleUser = toggleUser;
+            window.addTeacher = addTeacher;
+        })();
+    </script>
+</body>
+
+</html>

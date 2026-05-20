@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>AR Viewer — AI-3D Learning Platform</title>
+    <meta name="description" content="View 3D science models in Augmented Reality">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            color: #fff;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* ── AR Container ───────────────────────────── */
+        #ar-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+
+        #ar-container canvas {
+            position: absolute !important;
+            inset: 0 !important;
+        }
+
+        /* ── HUD Overlay ────────────────────────────── */
+        #hud {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 0;
+        }
+
+        /* Top bar */
+        #hud-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, .7) 0%, transparent 100%);
+            pointer-events: all;
+        }
+
+        .hud-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .95rem;
+            font-weight: 700;
+        }
+
+        .hud-logo .icon {
+            font-size: 1.4rem;
+        }
+
+        .hud-logo span {
+            background: linear-gradient(90deg, #6366f1, #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        #btn-back {
+            pointer-events: all;
+            background: rgba(0, 0, 0, .55);
+            border: 1px solid rgba(255, 255, 255, .2);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: .85rem;
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background .2s;
+        }
+
+        #btn-back:hover {
+            background: rgba(99, 102, 241, .4);
+        }
+
+        /* Model info pill */
+        #model-info-pill {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(6, 6, 20, .85);
+            border: 1px solid rgba(99, 102, 241, .4);
+            border-radius: 30px;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: .85rem;
+            backdrop-filter: blur(12px);
+            z-index: 101;
+            white-space: nowrap;
+            max-width: 90vw;
+        }
+
+        #pill-icon {
+            font-size: 1.2rem;
+        }
+
+        #pill-name {
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+
+        #pill-subject {
+            color: #6366f1;
+            font-size: .78rem;
+        }
+
+        /* Center scanning reticle */
+        #scan-prompt {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 99;
+            pointer-events: none;
+            gap: 18px;
+        }
+
+        .scan-reticle {
+            width: 200px;
+            height: 200px;
+            position: relative;
+        }
+
+        .scan-reticle::before,
+        .scan-reticle::after,
+        .scan-corner-br,
+        .scan-corner-tl {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-color: rgba(99, 102, 241, .9);
+            border-style: solid;
+        }
+
+        .scan-reticle::before {
+            top: 0;
+            left: 0;
+            border-width: 3px 0 0 3px;
+            border-radius: 4px 0 0 0;
+            animation: pulse-corner 2s infinite;
+        }
+
+        .scan-reticle::after {
+            top: 0;
+            right: 0;
+            border-width: 3px 3px 0 0;
+            border-radius: 0 4px 0 0;
+            animation: pulse-corner 2s infinite .5s;
+        }
+
+        .scan-corner-br {
+            bottom: 0;
+            right: 0;
+            border-width: 0 3px 3px 0;
+            border-radius: 0 0 4px 0;
+            animation: pulse-corner 2s infinite 1s;
+        }
+
+        .scan-corner-tl {
+            bottom: 0;
+            left: 0;
+            border-width: 0 0 3px 3px;
+            border-radius: 0 0 0 4px;
+            animation: pulse-corner 2s infinite 1.5s;
+        }
+
+        @keyframes pulse-corner {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: .3;
+            }
+        }
+
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #6366f1, transparent);
+            animation: scan-move 2s linear infinite;
+        }
+
+        @keyframes scan-move {
+            0% {
+                top: 0;
+            }
+
+            100% {
+                top: 100%;
+            }
+        }
+
+        #scan-text {
+            color: rgba(255, 255, 255, .85);
+            font-size: .9rem;
+            text-align: center;
+            line-height: 1.5;
+            background: rgba(0, 0, 0, .45);
+            padding: 10px 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(8px);
+        }
+
+        #scan-prompt.hidden {
+            display: none;
+        }
+
+        /* Bottom controls */
+        #hud-bottom {
+            padding: 16px;
+            background: linear-gradient(to top, rgba(0, 0, 0, .7) 0%, transparent 100%);
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            pointer-events: all;
+        }
+
+        .ar-btn {
+            background: rgba(0, 0, 0, .55);
+            border: 1px solid rgba(255, 255, 255, .2);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: .82rem;
+            backdrop-filter: blur(8px);
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ar-btn:hover {
+            background: rgba(99, 102, 241, .4);
+            border-color: #6366f1;
+        }
+
+        .ar-btn.active {
+            background: rgba(99, 102, 241, .6);
+            border-color: #6366f1;
+        }
+
+        .ar-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        /* Status badge */
+        #ar-status {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-card {
+            background: rgba(6, 6, 20, .92);
+            border: 1px solid rgba(99, 102, 241, .4);
+            border-radius: 16px;
+            padding: 24px 32px;
+            text-align: center;
+            backdrop-filter: blur(16px);
+        }
+
+        .status-icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+        }
+
+        .status-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+
+        .status-sub {
+            font-size: .85rem;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+
+        .status-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(99, 102, 241, .2);
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        #ar-status.hidden {
+            display: none;
+        }
+
+        /* Scale slider */
+        #scale-wrap {
+            position: fixed;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 101;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #scale-label {
+            font-size: .72rem;
+            color: rgba(255, 255, 255, .6);
+        }
+
+        input[type=range]#scale-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            writing-mode: vertical-lr;
+            direction: rtl;
+            width: 6px;
+            height: 140px;
+            background: rgba(255, 255, 255, .15);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type=range]#scale-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #6366f1;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* Target card button */
+        #btn-target {
+            position: fixed;
+            bottom: 80px;
+            right: 16px;
+            z-index: 101;
+            background: rgba(6, 6, 20, .8);
+            border: 1px solid rgba(99, 102, 241, .5);
+            color: #a5b4fc;
+            padding: 10px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: .8rem;
+            backdrop-filter: blur(12px);
+            pointer-events: all;
+            text-align: center;
+            line-height: 1.4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        #btn-target:hover {
+            background: rgba(99, 102, 241, .3);
+        }
+
+        #btn-target .icon {
+            font-size: 1.3rem;
+        }
+
+        /* Permission error screen */
+        #permission-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            background: #06060f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+            padding: 32px;
+            text-align: center;
+        }
+
+        #permission-screen.hidden {
+            display: none;
+        }
+
+        #permission-screen .icon {
+            font-size: 4rem;
+        }
+
+        #permission-screen h2 {
+            font-size: 1.4rem;
+            color: #e2e8f0;
+        }
+
+        #permission-screen p {
+            color: #94a3b8;
+            max-width: 340px;
+            line-height: 1.6;
+        }
+
+        #btn-retry {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: .95rem;
+            margin-top: 8px;
+        }
+
+        #btn-go-back {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, .2);
+            color: #94a3b8;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: .9rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Camera permission error screen -->
+    <div id="permission-screen" class="hidden">
+        <div class="icon">📷</div>
+        <h2>Camera Access Needed</h2>
+        <p>AR requires camera permission. Please allow camera access in your browser and try again.</p>
+        <button id="btn-retry" onclick="startAR()">Try Again</button>
+        <button id="btn-go-back" onclick="goBack()">← Back to Models</button>
+    </div>
+
+    <!-- AR camera feed container (MindAR renders here) -->
+    <div id="ar-container"></div>
+
+    <!-- HUD Layer -->
+    <div id="hud">
+        <div id="hud-top">
+            <div class="hud-logo">
+                <span class="icon">🔮</span>
+                <span>AR Learning</span>
+            </div>
+            <button id="btn-back" onclick="goBack()">← Exit AR</button>
+        </div>
+        <div id="hud-bottom">
+            <button class="ar-btn" id="btn-ar-wire" onclick="toggleWireframe()">◻ Wire</button>
+            <button class="ar-btn" id="btn-ar-shadow" onclick="toggleShadow()">💡 Shadow</button>
+            <button class="ar-btn active" id="btn-ar-auto" onclick="toggleAutoRot()">🔄 Spin</button>
+            <button class="ar-btn" id="btn-ar-voice" onclick="toggleVoice()">🔊 Explain</button>
+            <button class="ar-btn" id="btn-ar-lang" onclick="cycleLang()">🌐 EN</button>
+            <button class="ar-btn" id="btn-ar-reset" onclick="resetScale()">↺ Reset</button>
+        </div>
+    </div>
+
+    <!-- Model name pill -->
+    <div id="model-info-pill">
+        <span id="pill-icon">🌐</span>
+        <div>
+            <div id="pill-name">Loading…</div>
+            <div id="pill-subject"></div>
+        </div>
+    </div>
+
+    <!-- Scale slider -->
+    <div id="scale-wrap">
+        <span id="scale-label">Scale</span>
+        <input type="range" id="scale-slider" min="0.5" max="5" step="0.1" value="2.5">
+    </div>
+
+    <!-- Scan prompt -->
+    <div id="scan-prompt">
+        <div class="scan-reticle">
+            <div class="scan-line"></div>
+            <div class="scan-corner-br"></div>
+            <div class="scan-corner-tl"></div>
+        </div>
+        <div id="scan-text">
+            Point camera at your<br><strong>AI-3D Learning Card</strong><br>
+            <small style="opacity:.7">(Download card below →)</small>
+        </div>
+    </div>
+
+    <!-- Printable target card button -->
+    <button id="btn-target" onclick="window.open('ar-target.html','_blank')">
+        <span class="icon">🖨️</span>
+        Print AR Card
+    </button>
+
+    <!-- Loading / status overlay -->
+    <div id="ar-status">
+        <div class="status-card">
+            <div class="status-spinner"></div>
+            <div class="status-title" id="status-title">Initialising Camera…</div>
+            <div class="status-sub" id="status-sub">Setting up augmented reality engine</div>
+        </div>
+    </div>
+
+    <!-- Import map: required for MindAR 1.2.5 ES module imports -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three":         "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+            "mind-ar/image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+        }
+    }
+    </script>
+    <script src="../../js/api.js"></script>
+
+    <!-- Catch module load failures and show them on-screen -->
+    <script>
+        window.addEventListener('error', function (e) {
+            var st = document.getElementById('ar-status');
+            var ti = document.getElementById('status-title');
+            var su = document.getElementById('status-sub');
+            if (st && ti && su) {
+                st.classList.remove('hidden');
+                ti.textContent = '⚠️ JS Error';
+                su.textContent = (e.message || 'Unknown error') + ' [' + (e.filename || '').split('/').pop() + ':' + e.lineno + ']';
+            }
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+            var st = document.getElementById('ar-status');
+            var ti = document.getElementById('status-title');
+            var su = document.getElementById('status-sub');
+            if (st && ti && su) {
+                st.classList.remove('hidden');
+                ti.textContent = '⚠️ Promise Error';
+                su.textContent = (e.reason && e.reason.message) ? e.reason.message : String(e.reason);
+            }
+        });
+    </script>
+
+    <!-- All AR logic lives in this module so imports work correctly -->
+    <script type="module">
+        // Step 1: show status immediately so we can see how far we get
+        (function () {
+            var st = document.getElementById('ar-status');
+            var ti = document.getElementById('status-title');
+            var su = document.getElementById('status-sub');
+            if (st && ti && su) {
+                st.classList.remove('hidden');
+                ti.textContent = 'Loading…';
+                su.textContent = 'Importing Three.js & MindAR modules';
+            }
+        })();
+
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { MindARThree } from 'mind-ar/image-three';
+
+        // Step 2: confirm imports succeeded
+        (function () {
+            var su = document.getElementById('status-sub');
+            if (su) su.textContent = 'Modules loaded ✓ — initialising…';
+        })();
+
+        // ╔══════════════════════════════════════════════════════════╗
+        // ║             AR VIEWER — AI-3D Smart Learning             ║
+        // ╚══════════════════════════════════════════════════════════╝
+
+        // Auth guard — api.js is a classic script so its globals are on window
+        const _arUser = window.requireAuth(['student', 'teacher', 'admin']);
+
+        // ── Read URL params ──────────────────────────────────────────
+        const params = new URLSearchParams(location.search);
+        const modelId = params.get('model') || '';
+        const modelName = decodeURIComponent(params.get('name') || '3D Model');
+        const modelSubject = decodeURIComponent(params.get('subject') || 'Science');
+        const modelDesc = decodeURIComponent(params.get('desc') || '');
+        const isProjectModelParam = params.get('isProjectModel');
+        
+        // Determine if this is a project model or database model
+        // Rely on the explicit param set by models.html; fall back to UUID detection
+        // MongoDB ObjectIds are 24-char hex strings with NO hyphens.
+        // Project model ids (from ai_service) are short alpha strings also with no hyphens.
+        // We therefore ONLY trust the explicit 'isProjectModel' param from the URL.
+        const isProjectModel = isProjectModelParam === 'true';
+
+        // ── Subject → icon map ───────────────────────────────────────
+        const ICONS = {
+            Biology: '🧬', Astronomy: '🪐', Chemistry: '🧪', Physics: '⚡',
+            Geography: '🌍', Geology: '🌋', 'Environmental Science': '🌿', General: '🌐'
+        };
+        const modelIcon = ICONS[modelSubject] || '🌐';
+
+        // ── UI: model pill ───────────────────────────────────────────
+        document.getElementById('pill-name').textContent = modelName;
+        document.getElementById('pill-subject').textContent = modelSubject;
+        document.getElementById('pill-icon').textContent = modelIcon;
+
+        // ── State ────────────────────────────────────────────────────
+        let mindarThree = null;
+        let modelMesh = null;
+        let anchor = null;
+        let autoRotating = true;
+        let wireframeOn = false;
+        let shadowOn = false;
+        let modelScale = 4.0;  // Increased from 2.5 for larger, more visible models
+        let animFrameId = null;
+
+        // AR usage tracking
+        let arStartTime = null;
+        let arInteractions = 0;
+        let arTracked = false;
+
+        // Voice explanation
+        let isSpeaking = false;
+        let speechSynth = window.speechSynthesis;
+        let currentLang = 'en-US';
+        const languages = [
+            { code: 'en-US', label: 'EN', voice: 'en-US' },
+            { code: 'hi-IN', label: 'HI', voice: 'hi-IN' },
+            { code: 'kn-IN', label: 'KN', voice: 'kn-IN' }
+        ];
+        let langIndex = 0;
+
+        // ── Start AR ─────────────────────────────────────────────────
+        // THREE, MindARThree, GLTFLoader are ES module imports at the top of this script.
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+        async function startAR() {
+            document.getElementById('permission-screen').classList.add('hidden');
+            setStatus('Initialising…', 'Starting AR engine');
+
+            if (isMobile && location.protocol !== 'https:' && !location.hostname.match(/localhost|127\.0\.0\.1/)) {
+                setStatus('⚠️ HTTPS Required', 'Mobile AR requires HTTPS. Use ngrok or deploy to access AR features.');
+                return;
+            }
+
+            try {
+                // Explicitly request camera permission first
+                setStatus('Requesting Camera…', 'Please allow camera access');
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { facingMode: 'environment' },
+                        audio: false 
+                    });
+                    // Stop the test stream immediately
+                    stream.getTracks().forEach(track => track.stop());
+                } catch (permErr) {
+                    console.error('[AR] Camera permission denied:', permErr);
+                    document.getElementById('permission-screen').classList.remove('hidden');
+                    return;
+                }
+
+                // .mind file: the pre-compiled MindAR tracking target for the example card.
+                // jsDelivr-hosted so it's CORS-safe and always available.
+                setStatus('Loading AR Target…', 'Downloading image tracking data');
+                mindarThree = new MindARThree({
+                    container: document.getElementById('ar-container'),
+                    imageTargetSrc: 'https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind',
+                    maxTrack: 1,
+                    uiLoading: 'no',
+                    uiScanning: 'no',
+                    uiError: 'no',
+                    filterMinCF: isMobile ? 0.0001 : 0.001,
+                    filterBeta: isMobile ? 10 : 1000,
+                    warmupTolerance: isMobile ? 0 : 5,
+                    missTolerance: isMobile ? 0 : 5
+                });
+
+                const { renderer, scene, camera } = mindarThree;
+
+                // ── Lighting rig ────────────────────────────────────
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+                scene.add(ambientLight);
+
+                const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+                dirLight.position.set(2, 4, 3);
+                dirLight.castShadow = !isMobile;
+                if (!isMobile) {
+                    dirLight.shadow.mapSize.set(1024, 1024);
+                }
+                scene.add(dirLight);
+
+                const hemiLight = new THREE.HemisphereLight(0xb1e1ff, 0x444400, 0.7);
+                scene.add(hemiLight);
+
+                const fillLight = new THREE.DirectionalLight(0x8888ff, 0.6);
+                fillLight.position.set(-2, -1, -2);
+                scene.add(fillLight);
+                
+                // Add rim light for better definition and edge highlighting
+                const rimLight = new THREE.DirectionalLight(0xffaa88, 0.5);
+                rimLight.position.set(0, 2, -3);
+                scene.add(rimLight);
+
+                // ── Shadow plane ────────────────────────────────────
+                const shadowGeo = new THREE.PlaneGeometry(2, 2);
+                const shadowMat = new THREE.ShadowMaterial({ opacity: 0.25 });
+                const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
+                shadowPlane.receiveShadow = true;
+                shadowPlane.rotation.x = -Math.PI / 2;
+                shadowPlane.position.y = -0.01;
+                shadowPlane.visible = false;
+
+                // ── Anchor on target [0] ────────────────────────────
+                anchor = mindarThree.addAnchor(0);
+                anchor.group.add(shadowPlane);
+
+                // Events: target found / lost
+                anchor.onTargetFound = () => {
+                    document.getElementById('scan-prompt').classList.add('hidden');
+                    if (modelMesh) animate();
+                };
+                anchor.onTargetLost = () => {
+                    document.getElementById('scan-prompt').classList.remove('hidden');
+                };
+
+                setStatus('Starting Camera…', 'Requesting camera access');
+                const startTimeout = setTimeout(() => {
+                    console.error('[AR] MindAR start timeout - camera may be blocked');
+                    setStatus('⚠️ Camera Timeout', 'Camera access timed out. Check browser permissions.');
+                }, 10000);
+                
+                try {
+                    await mindarThree.start();
+                    clearTimeout(startTimeout);
+                } catch (startErr) {
+                    clearTimeout(startTimeout);
+                    throw startErr;
+                }
+
+                // Load 3D model (GLTFLoader loaded above)
+                setStatus('Loading Model…', `Fetching ${modelName}`);
+                await loadGLBModel(anchor.group, scene, renderer);
+
+                // ── Scale slider ────────────────────────────────────
+                document.getElementById('scale-slider').addEventListener('input', (e) => {
+                    modelScale = parseFloat(e.target.value);
+                    arInteractions++;
+                    if (modelMesh) modelMesh.scale.setScalar(modelScale * getBaseScale());
+                });
+
+                // ── Mouse & Touch gestures: pinch/scroll zoom, drag rotate, right-drag/2-finger pan ────────
+                const container = document.getElementById('ar-container');
+                
+                // Interaction State
+                let isDragging = false;
+                let isPanning = false;
+                let lastPointerX = 0;
+                let lastPointerY = 0;
+                let touchStartDist = 0;
+                let touchStartScale = 1.0;
+                
+                // --- MOUSE EVENTS ---
+                container.addEventListener('mousedown', (e) => {
+                    if (e.button === 0) { // Left click: rotate
+                        isDragging = true;
+                    } else if (e.button === 2) { // Right click: pan
+                        isPanning = true;
+                    }
+                    lastPointerX = e.clientX;
+                    lastPointerY = e.clientY;
+                    autoRotating = false;
+                    document.getElementById('btn-ar-auto').classList.remove('active');
+                    document.getElementById('btn-ar-auto').innerHTML = '🔄 Spin';
+                });
+
+                container.addEventListener('contextmenu', e => e.preventDefault()); // Prevent right-click menu
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!modelMesh) return;
+                    
+                    const deltaX = e.clientX - lastPointerX;
+                    const deltaY = e.clientY - lastPointerY;
+                    
+                    if (isDragging) {
+                        // Rotate
+                        modelMesh.rotation.y += deltaX * 0.01;
+                        modelMesh.rotation.x += deltaY * 0.01;
+                        arInteractions++;
+                    } else if (isPanning) {
+                        // Pan (move in X/Y plane relative to camera)
+                        // Note: modelMesh is a child of the anchor group.
+                        const panSpeed = 0.005 / modelScale; 
+                        modelMesh.position.x += deltaX * panSpeed;
+                        modelMesh.position.y -= deltaY * panSpeed; // Y is inverted on screen vs 3D
+                        arInteractions++;
+                    }
+                    
+                    lastPointerX = e.clientX;
+                    lastPointerY = e.clientY;
+                });
+
+                window.addEventListener('mouseup', () => {
+                    isDragging = false;
+                    isPanning = false;
+                });
+
+                // Scroll to zoom
+                container.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    if (!modelMesh) return;
+                    // Zoom in/out by 10% per scroll tick
+                    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1; 
+                    modelScale = Math.max(0.1, Math.min(20, modelScale * zoomFactor));
+                    modelMesh.scale.setScalar(modelScale * getBaseScale());
+                    // Update slider if exists
+                    const slider = document.getElementById('scale-slider');
+                    if (slider) slider.value = modelScale.toString();
+                    arInteractions++;
+                }, { passive: false });
+
+                // --- TOUCH EVENTS ---
+                container.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 2) {
+                        // Pinch to zoom or 2-finger pan
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        touchStartDist = Math.sqrt(dx * dx + dy * dy);
+                        touchStartScale = modelScale;
+                        
+                        // For 2-finger panning
+                        isPanning = true;
+                        isDragging = false;
+                        lastPointerX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                        lastPointerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                        
+                    } else if (e.touches.length === 1) {
+                        // 1-finger rotate
+                        isDragging = true;
+                        isPanning = false;
+                        lastPointerX = e.touches[0].clientX;
+                        lastPointerY = e.touches[0].clientY;
+                    }
+                    autoRotating = false;
+                    document.getElementById('btn-ar-auto').classList.remove('active');
+                    document.getElementById('btn-ar-auto').innerHTML = '🔄 Spin';
+                });
+
+                container.addEventListener('touchmove', (e) => {
+                    e.preventDefault(); // Prevent scrolling the page
+                    if (!modelMesh) return;
+                    
+                    if (e.touches.length === 2 && touchStartDist > 0) {
+                        // Handle Zoom
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const scaleMultiplier = dist / touchStartDist;
+                        
+                        modelScale = Math.max(0.1, Math.min(20, touchStartScale * scaleMultiplier));
+                        modelMesh.scale.setScalar(modelScale * getBaseScale());
+                        
+                        const slider = document.getElementById('scale-slider');
+                        if (slider) slider.value = modelScale.toString();
+
+                        // Handle 2-finger Pan
+                        if (isPanning) {
+                            const centerX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                            const centerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                            const deltaX = centerX - lastPointerX;
+                            const deltaY = centerY - lastPointerY;
+                            
+                            const panSpeed = 0.005 / modelScale; 
+                            modelMesh.position.x += deltaX * panSpeed;
+                            modelMesh.position.y -= deltaY * panSpeed;
+                            
+                            lastPointerX = centerX;
+                            lastPointerY = centerY;
+                        }
+                        
+                        arInteractions++;
+                    } else if (e.touches.length === 1 && isDragging) {
+                        // Handle 1-finger Rotate
+                        const deltaX = e.touches[0].clientX - lastPointerX;
+                        const deltaY = e.touches[0].clientY - lastPointerY;
+                        
+                        modelMesh.rotation.y += deltaX * 0.01;
+                        modelMesh.rotation.x += deltaY * 0.01; // Allow vertical rotation
+                        
+                        lastPointerX = e.touches[0].clientX;
+                        lastPointerY = e.touches[0].clientY;
+                        arInteractions++;
+                    }
+                }, { passive: false });
+
+                window.addEventListener('touchend', () => {
+                    touchStartDist = 0;
+                    isDragging = false;
+                    isPanning = false;
+                });
+
+                // ── Renderer settings ────────────────────────────────
+                renderer.shadowMap.enabled = !isMobile;
+                if (!isMobile && THREE.PCFSoftShadowMap) {
+                    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                }
+                renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio, 2));
+
+                // Start AR usage timer
+                arStartTime = Date.now();
+
+                hideStatus();
+
+            } catch (err) {
+                console.error('[AR] Start failed:', err);
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    document.getElementById('permission-screen').classList.remove('hidden');
+                } else {
+                    setStatus('⚠️ Error', err.message || 'AR failed to start. Ensure you are on HTTPS or localhost.');
+                }
+            }
+        }
+
+        // ── Load GLB model (JWT-authenticated) ──────────────────────────────────
+        async function loadGLBModel(group, scene, renderer) {
+            const token = typeof window.getToken === 'function' ? window.getToken() : null;
+            
+            // Determine endpoint based on model type
+            const isNgrok = window.location.hostname.includes('ngrok');
+            const protocol = isNgrok ? window.location.protocol : 'http:';
+            const port = isNgrok ? '' : ':5000';
+            
+            const url = isProjectModel
+                ? `${protocol}//${window.location.hostname}${port}/api/3d/project-models/file/${modelId}`  // Pre-loaded project model
+                : `${protocol}//${window.location.hostname}${port}/api/3d/file/${modelId}`;  // Admin-uploaded database model
+
+            let blobUrl;
+            try {
+                const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+                const resp = await fetch(url, { headers });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+                const blob = await resp.blob();
+                blobUrl = URL.createObjectURL(blob);
+            } catch (e) {
+                setStatus('⚠️ Model Load Failed', e.message);
+                console.error('[AR] Model fetch failed:', e);
+                return;
+            }
+
+            // GLTFLoader is an ES module import at the top of this script
+            await loadWithLoader(GLTFLoader, blobUrl, group, renderer);
+        }
+
+
+        async function loadWithLoader(LoaderClass, blobUrl, group, renderer) {
+            const T = THREE;
+            return new Promise((resolve, reject) => {
+                const loader = new LoaderClass();
+                loader.load(blobUrl, (gltf) => {
+                    const model = gltf.scene;
+
+                    // Auto-center + auto-scale (increased base scale for larger models)
+                    const box = new T.Box3().setFromObject(model);
+                    const size = box.getSize(new T.Vector3());
+                    const maxD = Math.max(size.x, size.y, size.z);
+                    const baseScale = 0.5 / maxD;  // Increased from 0.25 for 2x larger models
+                    model.scale.setScalar(baseScale * modelScale);
+
+                    const center = box.getCenter(new T.Vector3());
+                    model.position.sub(center.multiplyScalar(baseScale));
+
+                    // Enable shadows on all meshes (desktop only) and preserve textures/colors
+                    model.traverse(child => {
+                        if (child.isMesh) {
+                            child.castShadow = !isMobile;
+                            child.receiveShadow = !isMobile;
+                            
+                            if (child.material) {
+                                // Preserve material properties
+                                child.material.side = THREE.DoubleSide;
+                                
+                                // Check ALL texture types
+                                const texturesToCheck = [
+                                    'map',           // Base color/diffuse texture
+                                    'emissiveMap',   // Emissive texture
+                                    'normalMap',     // Normal map
+                                    'roughnessMap',  // Roughness map
+                                    'metalnessMap',  // Metalness map
+                                    'aoMap'          // Ambient occlusion map
+                                ];
+                                
+                                texturesToCheck.forEach(textureName => {
+                                    const texture = child.material[textureName];
+                                    if (texture) {
+                                        // Set correct color space for color textures
+                                        if (textureName === 'map' || textureName === 'emissiveMap') {
+                                            texture.colorSpace = THREE.SRGBColorSpace;
+                                        }
+                                        
+                                        // Ensure texture parameters are correct
+                                        texture.wrapS = THREE.RepeatWrapping;
+                                        texture.wrapT = THREE.RepeatWrapping;
+                                        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                                        texture.needsUpdate = true;
+                                        
+                                        // Handle normal maps
+                                        if (textureName === 'normalMap') {
+                                            child.material.normalScale.set(1, 1);
+                                        }
+                                    }
+                                });
+                                
+                                // Set PBR material defaults
+                                if (child.material.isMeshStandardMaterial) {
+                                    child.material.roughness = Math.max(0, Math.min(1, child.material.roughness || 0.5));
+                                    child.material.metalness = Math.max(0, Math.min(1, child.material.metalness || 0.5));
+                                    child.material.envMapIntensity = 1.0;
+                                }
+                                
+                                // Mobile optimization: use flat shading for performance
+                                if (isMobile && child.material) {
+                                    child.material.flatShading = true;
+                                }
+                                
+                                child.material.envMapIntensity = 1.0;
+                                child.material.needsUpdate = true;
+                            }
+                            
+                            // Handle multiple materials
+                            if (Array.isArray(child.material)) {
+                                child.material.forEach(mat => {
+                                    if (mat) {
+                                        mat.side = THREE.DoubleSide;
+                                        const texturesToCheck = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap'];
+                                        texturesToCheck.forEach(textureName => {
+                                            const texture = mat[textureName];
+                                            if (texture) {
+                                                if (textureName === 'map' || textureName === 'emissiveMap') {
+                                                    texture.colorSpace = THREE.SRGBColorSpace;
+                                                }
+                                                texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                                                texture.needsUpdate = true;
+                                            }
+                                        });
+                                        if (isMobile && mat) {
+                                            mat.flatShading = true;
+                                        }
+                                        mat.needsUpdate = true;
+                                    }
+                                });
+                            }
+                        }
+                    });
+
+                    group.add(model);
+                    modelMesh = model;
+                    modelMesh.userData.baseScale = baseScale;
+
+                    // Animate once target is visible
+                    animate(renderer, group);
+                    URL.revokeObjectURL(blobUrl);
+                    resolve(gltf);
+                }, undefined, reject);
+            });
+        }
+
+        function getBaseScale() {
+            return (modelMesh?.userData?.baseScale) || 1;
+        }
+
+        // ── Animation loop ────────────────────────────────────────────
+        function animate(renderer, group) {
+            if (!mindarThree) return;
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+
+            const { scene, camera } = mindarThree;
+
+            function loop() {
+                animFrameId = requestAnimationFrame(loop);
+                if (autoRotating && modelMesh) {
+                    modelMesh.rotation.y += 0.008;
+                }
+                mindarThree.renderer.render(scene, camera);
+            }
+            loop();
+        }
+
+        // ── Controls ──────────────────────────────────────────────────
+        function toggleWireframe() {
+            wireframeOn = !wireframeOn;
+            arInteractions++;
+            if (modelMesh) {
+                modelMesh.traverse(c => {
+                    if (c.isMesh && c.material) {
+                        if (Array.isArray(c.material)) c.material.forEach(m => m.wireframe = wireframeOn);
+                        else c.material.wireframe = wireframeOn;
+                    }
+                });
+            }
+            document.getElementById('btn-ar-wire').classList.toggle('active', wireframeOn);
+        }
+
+        function toggleShadow() {
+            shadowOn = !shadowOn;
+            arInteractions++;
+            if (anchor) {
+                anchor.group.children.forEach(child => {
+                    if (child.isMesh && child.material instanceof THREE.ShadowMaterial) {
+                        child.visible = shadowOn;
+                    }
+                });
+            }
+            document.getElementById('btn-ar-shadow').classList.toggle('active', shadowOn);
+        }
+
+        function toggleAutoRot() {
+            autoRotating = !autoRotating;
+            arInteractions++;
+            document.getElementById('btn-ar-auto').classList.toggle('active', autoRotating);
+            document.getElementById('btn-ar-auto').innerHTML = autoRotating ? '🔄 Spin' : '⏸ Spin';
+        }
+
+
+        function cycleLang() {
+            langIndex = (langIndex + 1) % languages.length;
+            currentLang = languages[langIndex].code;
+            document.getElementById('btn-ar-lang').innerHTML = `🌐 ${languages[langIndex].label}`;
+            arInteractions++;
+        }
+
+        function toggleVoice() {
+            if (isSpeaking) {
+                speechSynth.cancel();
+                isSpeaking = false;
+                document.getElementById('btn-ar-voice').classList.remove('active');
+                document.getElementById('btn-ar-voice').innerHTML = '🔊 Explain';
+                return;
+            }
+            
+            const explanations = {
+                'solar_system_360': {
+                    'en-US': 'This is the Solar System, our cosmic neighborhood in space. It consists of the Sun at the center, eight planets orbiting around it, and countless smaller objects like asteroids and comets. The planets are Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune. Each planet has unique characteristics - some are rocky like Earth, while others are gas giants like Jupiter. The gravitational pull of the Sun keeps all these celestial bodies in their orbits. This system formed about 4.6 billion years ago from a giant cloud of gas and dust.',
+                    'hi-IN': 'यह सौर मंडल है, अंतरिक्ष में हमारा ब्रह्मांडीय पड़ोस। इसमें केंद्र में सूर्य है, आठ ग्रह इसके चारों ओर परिक्रमा करते हैं, और अनगिनत छोटी वस्तुएं जैसे क्षुद्रग्रह और धूमकेतु। ग्रह हैं बुध, शुक्र, पृथ्वी, मंगल, बृहस्पति, शनि, यूरेनस और नेपच्यून। प्रत्येक ग्रह की अनूठी विशेषताएं हैं - कुछ पृथ्वी की तरह चट्टानी हैं, जबकि अन्य बृहस्पति की तरह गैस दिग्गज हैं। सूर्य का गुरुत्वाकर्षण खिंचाव इन सभी खगोलीय पिंडों को उनकी कक्षाओं में रखता है। यह प्रणाली लगभग 4.6 अरब साल पहले गैस और धूल के एक विशाल बादल से बनी थी।',
+                    'kn-IN': 'ಇದು ಸೌರವ್ಯೂಹ, ಬಾಹ್ಯಾಕಾಶದಲ್ಲಿ ನಮ್ಮ ಕಾಸ್ಮಿಕ್ ನೆರೆಹೊರೆ. ಇದು ಕೇಂದ್ರದಲ್ಲಿ ಸೂರ್ಯ, ಅದರ ಸುತ್ತ ಸುತ್ತುವ ಎಂಟು ಗ್ರಹಗಳು ಮತ್ತು ಕ್ಷುದ್ರಗ್ರಹಗಳು ಮತ್ತು ಧೂಮಕೇತುಗಳಂತಹ ಅಸಂಖ್ಯಾತ ಸಣ್ಣ ವಸ್ತುಗಳನ್ನು ಒಳಗೊಂಡಿದೆ. ಗ್ರಹಗಳೆಂದರೆ ಬುಧ, ಶುಕ್ರ, ಭೂಮಿ, ಮಂಗಳ, ಗುರು, ಶನಿ, ಯುರೇನಸ್ ಮತ್ತು ನೆಪ್ಚೂನ್. ಪ್ರತಿಯೊಂದು ಗ್ರಹವು ವಿಶಿಷ್ಟ ಗುಣಲಕ್ಷಣಗಳನ್ನು ಹೊಂದಿದೆ - ಕೆಲವು ಭೂಮಿಯಂತೆ ಕಲ್ಲಿನವು, ಇತರವು ಗುರುವಿನಂತೆ ಅನಿಲ ದೈತ್ಯಗಳು. ಸೂರ್ಯನ ಗುರುತ್ವಾಕರ್ಷಣೆಯ ಎಳೆತವು ಈ ಎಲ್ಲಾ ಖಗೋಳ ಕಾಯಗಳನ್ನು ಅವುಗಳ ಕಕ್ಷೆಗಳಲ್ಲಿ ಇರಿಸುತ್ತದೆ. ಈ ವ್ಯವಸ್ಥೆಯು ಸುಮಾರು ನಾಲ್ಕು ದಶಮಾಂಶ ಆರು ಶತಕೋಟಿ ವರ್ಷಗಳ ಹಿಂದೆ ಅನಿಲ ಮತ್ತು ಧೂಳಿನ ದೈತ್ಯ ಮೋಡದಿಂದ ರೂಪುಗೊಂಡಿತು।'
+                },
+                'human_heart': {
+                    'en-US': 'This is the Human Heart, the most vital organ in your circulatory system. It is a muscular pump about the size of your fist that beats approximately 100,000 times per day. The heart has four chambers - two upper chambers called atria and two lower chambers called ventricles. Oxygen-poor blood enters the right atrium, moves to the right ventricle, and is pumped to the lungs. Oxygen-rich blood returns to the left atrium, flows to the left ventricle, and is pumped throughout your entire body. The heart valves ensure blood flows in only one direction, preventing backflow.',
+                    'hi-IN': 'यह मानव हृदय है, आपके संचार तंत्र का सबसे महत्वपूर्ण अंग। यह आपकी मुट्ठी के आकार का एक मांसपेशीय पंप है जो प्रतिदिन लगभग 100,000 बार धड़कता है। हृदय में चार कक्ष होते हैं - दो ऊपरी कक्ष जिन्हें अटरिया कहा जाता है और दो निचले कक्ष जिन्हें वेंट्रिकल्स कहा जाता है। ऑक्सीजन-गरीब रक्त दाएं अटरिया में प्रवेश करता है, दाएं वेंट्रिकल में जाता है, और फेफड़ों में पंप किया जाता है। ऑक्सीजन-समृद्ध रक्त बाएं अटरिया में लौटता है, बाएं वेंट्रिकल में बहता है, और आपके पूरे शरीर में पंप किया जाता है।',
+                    'kn-IN': 'ಇದು ಮಾನವ ಹೃದಯ, ನಿಮ್ಮ ರಕ್ತಪರಿಚಲನಾ ವ್ಯವಸ್ಥೆಯಲ್ಲಿ ಅತ್ಯಂತ ಪ್ರಮುಖ ಅಂಗ. ಇದು ನಿಮ್ಮ ಮುಷ್ಟಿಯ ಗಾತ್ರದ ಸ್ನಾಯುವಿನ ಪಂಪ್ ಆಗಿದ್ದು ದಿನಕ್ಕೆ ಸುಮಾರು ಒಂದು ಲಕ್ಷ  ಬಾರಿ ಬಡಿಯುತ್ತದೆ. ಹೃದಯವು ನಾಲ್ಕು ಕೋಣೆಗಳನ್ನು ಹೊಂದಿದೆ - ಎರಡು ಮೇಲಿನ ಕೋಣೆಗಳನ್ನು ಹೃತ್ಕರ್ಣ ಎಂದು ಕರೆಯಲಾಗುತ್ತದೆ ಮತ್ತು ಎರಡು ಕೆಳಗಿನ ಕೋಣೆಗಳನ್ನು ಕುಹರಗಳು ಎಂದು ಕರೆಯಲಾಗುತ್ತದೆ. ಆಮ್ಲಜನಕ-ಕಡಿಮೆ ರಕ್ತವು ಬಲ ಹೃತ್ಕರ್ಣವನ್ನು ಪ್ರವೇಶಿಸುತ್ತದೆ, ಬಲ ಕುಹರಕ್ಕೆ ಚಲಿಸುತ್ತದೆ ಮತ್ತು ಶ್ವಾಸಕೋಶಗಳಿಗೆ ಪಂಪ್ ಮಾಡಲಾಗುತ್ತದೆ. ಆಮ್ಲಜನಕ-ಸಮೃದ್ಧ ರಕ್ತವು ಎಡ ಹೃತ್ಕರ್ಣಕ್ಕೆ ಹಿಂತಿರುಗುತ್ತದೆ, ಎಡ ಕುಹರಕ್ಕೆ ಹರಿಯುತ್ತದೆ ಮತ್ತು ನಿಮ್ಮ ಸಂಪೂರ್ಣ ದೇಹದಾದ್ಯಂತ ಪಂಪ್ ಮಾಡಲಾಗುತ್ತದೆ।'
+                },
+                'dna': {
+                    'en-US': 'This is DNA, or Deoxyribonucleic Acid, the molecule that carries the genetic instructions for all living organisms. Its structure is a double helix, resembling a twisted ladder. The sides of the ladder are made of sugar and phosphate molecules, while the rungs consist of four chemical bases - Adenine pairs with Thymine, and Guanine pairs with Cytosine. The sequence of these bases forms your genetic code, determining everything from your eye color to your susceptibility to certain diseases.',
+                    'hi-IN': 'यह डीएनए है, या डीऑक्सीराइबोन्यूक्लिक एसिड, वह अणु जो सभी जीवित जीवों के लिए आनुवंशिक निर्देश वहन करता है। इसकी संरचना एक डबल हेलिक्स है, जो एक मुड़ी हुई सीढ़ी जैसी दिखती है। सीढ़ी के किनारे चीनी और फॉस्फेट अणुओं से बने होते हैं, जबकि पायदान चार रासायनिक आधारों से मिलकर बनते हैं - एडेनिन थाइमिन के साथ जोड़ी बनाता है, और ग्वानिन साइटोसिन के साथ जोड़ी बनाता है। इन आधारों का क्रम आपका आनुवंशिक कोड बनाता है।',
+                    'kn-IN': 'ಇದು ಡಿಎನ್ಎ, ಅಥವಾ ಡಿಆಕ್ಸಿರೈಬೋನ್ಯೂಕ್ಲಿಯಿಕ್ ಆಮ್ಲ, ಎಲ್ಲಾ ಜೀವಿಗಳಿಗೆ ಆನುವಂಶಿಕ ಸೂಚನೆಗಳನ್ನು ಸಾಗಿಸುವ ಅಣು. ಇದರ ರಚನೆಯು ಡಬಲ್ ಹೆಲಿಕ್ಸ್ ಆಗಿದ್ದು, ತಿರುಚಿದ ಏಣಿಯನ್ನು ಹೋಲುತ್ತದೆ. ಏಣಿಯ ಬದಿಗಳು ಸಕ್ಕರೆ ಮತ್ತು ಫಾಸ್ಫೇಟ್ ಅಣುಗಳಿಂದ ಮಾಡಲ್ಪಟ್ಟಿವೆ, ಆದರೆ ಮೆಟ್ಟಿಲುಗಳು ನಾಲ್ಕು ರಾಸಾಯನಿಕ ಬೇಸ್‌ಗಳನ್ನು ಒಳಗೊಂಡಿರುತ್ತವೆ - ಅಡೆನೈನ್ ಥೈಮಿನ್‌ನೊಂದಿಗೆ ಜೋಡಿಯಾಗುತ್ತದೆ, ಮತ್ತು ಗ್ವಾನೈನ್ ಸೈಟೋಸಿನ್‌ನೊಂದಿಗೆ ಜೋಡಿಯಾಗುತ್ತದೆ।'
+                },
+                'brain_project': {
+                    'en-US': 'This is the Human Brain, the control center of the nervous system. It is responsible for thinking, memory, emotions, and controlling body movements. The brain has three main parts - the cerebrum, cerebellum, and brainstem. The cerebrum handles intelligence and voluntary actions, the cerebellum controls balance and coordination, and the brainstem regulates vital functions like breathing and heartbeat. Billions of neurons in the brain communicate through electrical signals, allowing the body to function properly.',
+                    'hi-IN': 'यह मानव मस्तिष्क है, तंत्रिका तंत्र का नियंत्रण केंद्र। यह सोच, स्मृति, भावनाओं और शरीर की गतिविधियों को नियंत्रित करता है। मस्तिष्क के तीन मुख्य भाग होते हैं - सेरिब्रम, सेरिबेलम और ब्रेनस्टेम। सेरिब्रम बुद्धि और स्वैच्छिक क्रियाओं को संभालता है, सेरिबेलम संतुलन और समन्वय को नियंत्रित करता है, और ब्रेनस्टेम श्वास और हृदय गति जैसे महत्वपूर्ण कार्यों को नियंत्रित करता है।',
+                    'kn-IN': 'ಇದು ಮಾನವ ಮೆದುಳು, ನರಮಂಡಲದ ನಿಯಂತ್ರಣ ಕೇಂದ್ರ. ಇದು ಚಿಂತನೆ, ಸ್ಮರಣೆ, ಭಾವನೆಗಳು ಮತ್ತು ದೇಹದ ಚಲನೆಯನ್ನು ನಿಯಂತ್ರಿಸುತ್ತದೆ. ಮೆದುಳಿಗೆ ಮೂರು ಮುಖ್ಯ ಭಾಗಗಳಿವೆ - ಸೆರೆಬ್ರಮ್, ಸೆರೆಬೆಲ್ಲಮ್ ಮತ್ತು ಬ್ರೇನ್‌ಸ್ಟೆಮ್. ಸೆರೆಬ್ರಮ್ ಬುದ್ಧಿಮತ್ತೆ ಮತ್ತು ಸ್ವೈಚ್ಛಿಕ ಕ್ರಿಯೆಗಳನ್ನು ನಿಯಂತ್ರಿಸುತ್ತದೆ, ಸೆರೆಬೆಲ್ಲಮ್ ಸಮತೋಲನ ಮತ್ತು ಸಮನ್ವಯವನ್ನು ನೋಡಿಕೊಳ್ಳುತ್ತದೆ, ಮತ್ತು ಬ್ರೇನ್‌ಸ್ಟೆಮ್ ಉಸಿರಾಟ ಮತ್ತು ಹೃದಯ ಬಡಿತದಂತಹ ಮುಖ್ಯ ಕ್ರಿಯೆಗಳನ್ನು ನಿಯಂತ್ರಿಸುತ್ತದೆ.'
+                },
+
+                'digestive_system': {
+                    'en-US': 'This is the Human Digestive System, responsible for breaking down food into nutrients the body can use. It begins at the mouth, where food is chewed and mixed with saliva. The food then travels through the esophagus to the stomach, where acids and enzymes further digest it. Nutrients are absorbed in the small intestine, while the large intestine removes water and forms waste. This system ensures your body gets energy and essential nutrients from the food you eat.',
+                    'hi-IN': 'यह मानव पाचन तंत्र है, जो भोजन को शरीर द्वारा उपयोग किए जाने वाले पोषक तत्वों में तोड़ता है। यह मुंह से शुरू होता है, जहां भोजन चबाया जाता है और लार के साथ मिलाया जाता है। भोजन अन्ननली के माध्यम से पेट में जाता है, जहां अम्ल और एंजाइम इसे पचाते हैं। पोषक तत्व छोटी आंत में अवशोषित होते हैं और बड़ी आंत पानी को हटाकर अपशिष्ट बनाती है।',
+                    'kn-IN': 'ಇದು ಮಾನವ ಜೀರ್ಣಾಂಗ ವ್ಯವಸ್ಥೆ, ಆಹಾರವನ್ನು ದೇಹಕ್ಕೆ ಉಪಯೋಗವಾಗುವ ಪೋಷಕಾಂಶಗಳಾಗಿ ವಿಭಜಿಸುವ ವ್ಯವಸ್ಥೆ. ಇದು ಬಾಯಿಯಿಂದ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ, ಅಲ್ಲಿ ಆಹಾರವನ್ನು ಜಗಿದು ಲಾಲಾಜಲದೊಂದಿಗೆ ಮಿಶ್ರಣ ಮಾಡಲಾಗುತ್ತದೆ. ಆಹಾರವು ಅನ್ನನಾಳದ ಮೂಲಕ ಹೊಟ್ಟೆಗೆ ಹೋಗುತ್ತದೆ, ಅಲ್ಲಿ ಅಮ್ಲಗಳು ಮತ್ತು ಎಂಜೈಮ್‌ಗಳು ಅದನ್ನು ಜೀರ್ಣಗೊಳಿಸುತ್ತವೆ. ಪೋಷಕಾಂಶಗಳು ಸಣ್ಣಆಂತ್ರದಲ್ಲಿ ಶೋಷಿಸಲ್ಪಡುತ್ತವೆ ಮತ್ತು ದೊಡ್ಡಆಂತ್ರವು ನೀರನ್ನು ತೆಗೆದು ಮಲವನ್ನು ರೂಪಿಸುತ್ತದೆ.'
+                },
+
+                'earth': {
+                    'en-US': 'This is Planet Earth, our home in the solar system. It is the third planet from the Sun and the only known planet that supports life. About 71 percent of Earth’s surface is covered with water, while the rest consists of land. Earth has an atmosphere that protects living organisms and maintains suitable temperatures. It rotates on its axis to create day and night and revolves around the Sun to produce seasons.',
+                    'hi-IN': 'यह पृथ्वी ग्रह है, सौर मंडल में हमारा घर। यह सूर्य से तीसरा ग्रह है और जीवन का समर्थन करने वाला एकमात्र ज्ञात ग्रह है। पृथ्वी की सतह का लगभग 71 प्रतिशत भाग पानी से ढका है और बाकी भूमि है। पृथ्वी का वायुमंडल जीवों की रक्षा करता है और उपयुक्त तापमान बनाए रखता है।',
+                    'kn-IN': 'ಇದು ಭೂಮಿ ಗ್ರಹ, ಸೌರವ್ಯೂಹದಲ್ಲಿ ನಮ್ಮ ಮನೆ. ಇದು ಸೂರ್ಯದಿಂದ ಮೂರನೇ ಗ್ರಹವಾಗಿದ್ದು ಜೀವವನ್ನು ಬೆಂಬಲಿಸುವ ಏಕೈಕ ತಿಳಿದಿರುವ ಗ್ರಹ. ಭೂಮಿಯ ಮೇಲ್ಮೈಯ ಸುಮಾರು 71 ಶೇಕಡಾ ಭಾಗವು ನೀರಿನಿಂದ ಆವರಿಸಲಾಗಿದೆ ಮತ್ತು ಉಳಿದವು ಭೂಭಾಗವಾಗಿದೆ. ಭೂಮಿಯ ವಾತಾವರಣವು ಜೀವಿಗಳನ್ನು ರಕ್ಷಿಸಿ ಸೂಕ್ತ ತಾಪಮಾನವನ್ನು ಕಾಪಾಡುತ್ತದೆ.'
+                },
+
+                'earth_core_v2': {
+                    'en-US': 'This is the Earth’s Core, the innermost layer of our planet. It is extremely hot and mainly composed of iron and nickel. The core has two parts - the liquid outer core and the solid inner core. Movements in the outer core generate Earth’s magnetic field, which protects us from harmful solar radiation. Temperatures in the core can reach up to about 5,500 degrees Celsius, similar to the surface of the Sun.',
+                    'hi-IN': 'यह पृथ्वी का कोर है, जो हमारे ग्रह की सबसे भीतरी परत है। यह अत्यधिक गर्म होता है और मुख्य रूप से लोहे और निकेल से बना होता है। कोर के दो भाग होते हैं - द्रव बाहरी कोर और ठोस आंतरिक कोर। बाहरी कोर की गतियां पृथ्वी का चुंबकीय क्षेत्र बनाती हैं।',
+                    'kn-IN': 'ಇದು ಭೂಮಿಯ ಕೋರ್, ನಮ್ಮ ಗ್ರಹದ ಅತಂತ್ರದ ಪದರ. ಇದು ಅತ್ಯಂತ ಬಿಸಿಯಾಗಿದ್ದು ಮುಖ್ಯವಾಗಿ ಕಬ್ಬಿಣ ಮತ್ತು ನಿಕಲ್‌ನಿಂದ ನಿರ್ಮಿತವಾಗಿದೆ. ಕೋರ್‌ಗೆ ಎರಡು ಭಾಗಗಳಿವೆ - ದ್ರವ ಹೊರ ಕೋರ್ ಮತ್ತು ಘನ ಒಳ ಕೋರ್. ಹೊರ ಕೋರ್‌ನ ಚಲನಗಳು ಭೂಮಿಯ ಚುಂಬಕ ಕ್ಷೇತ್ರವನ್ನು ಉಂಟುಮಾಡುತ್ತವೆ.'
+                },
+
+                'electric_circuit': {
+                    'en-US': 'This is an Electric Circuit, a complete path through which electric current flows. It usually consists of a power source like a battery, connecting wires, and a load such as a bulb. When the circuit is closed, electric current flows and the device works. If the circuit is open, the current stops flowing. Circuits are used in almost every electrical device we use daily.',
+                    'hi-IN': 'यह एक विद्युत परिपथ है, जिसके माध्यम से विद्युत धारा प्रवाहित होती है। इसमें सामान्यतः एक बैटरी, तार और एक उपकरण जैसे बल्ब होता है। जब परिपथ बंद होता है तो धारा प्रवाहित होती है और उपकरण काम करता है।',
+                    'kn-IN': 'ಇದು ವಿದ್ಯುತ್ ವಲಯ, ಇದರಲ್ಲಿ ವಿದ್ಯುತ್ ಪ್ರವಾಹ ಹರಿಯುತ್ತದೆ. ಇದರಲ್ಲಿ ಸಾಮಾನ್ಯವಾಗಿ ಬ್ಯಾಟರಿ, ಸಂಪರ್ಕ ತಂತಿಗಳು ಮತ್ತು ಬಲ್ಬ್‌ಗಳಂತಹ ಉಪಕರಣ ಇರುತ್ತದೆ. ವಲಯ ಮುಚ್ಚಿದಾಗ ವಿದ್ಯುತ್ ಹರಿದು ಸಾಧನ ಕೆಲಸ ಮಾಡುತ್ತದೆ.'
+                },
+
+                'human_skeleton': {
+                    'en-US': 'This is the Human Skeleton, the framework that supports and protects the body. An adult human skeleton has 206 bones. It gives shape to the body, protects vital organs, and helps in movement by working with muscles. Major parts include the skull, rib cage, spine, and limb bones. Bones also produce blood cells in the bone marrow.',
+                    'hi-IN': 'यह मानव कंकाल है, जो शरीर को सहारा और सुरक्षा देता है। एक वयस्क मानव कंकाल में 206 हड्डियां होती हैं। यह शरीर को आकार देता है, अंगों की रक्षा करता है और मांसपेशियों के साथ मिलकर गति में सहायता करता है।',
+                    'kn-IN': 'ಇದು ಮಾನವ ಅಸ್ಥಿಪಂಜರ, ಇದು ದೇಹಕ್ಕೆ ಆಧಾರ ಮತ್ತು ರಕ್ಷಣೆಯನ್ನು ನೀಡುತ್ತದೆ. ವಯಸ್ಕ ಮಾನವನಲ್ಲಿ 206 ಎಲುಬುಗಳಿರುತ್ತವೆ. ಇದು ದೇಹಕ್ಕೆ ಆಕಾರ ನೀಡುತ್ತದೆ, ಮುಖ್ಯ ಅಂಗಗಳನ್ನು ರಕ್ಷಿಸುತ್ತದೆ ಮತ್ತು ಸ್ನಾಯುಗಳೊಂದಿಗೆ ಕೆಲಸ ಮಾಡಿ ಚಲನೆಯನ್ನು ಸಾಧ್ಯವಾಗಿಸುತ್ತದೆ.'
+                },
+
+                'respiratory_system': {
+                    'en-US': 'This is the Human Respiratory System, which enables breathing and gas exchange. It includes the nose, trachea, lungs, and diaphragm. When you inhale, oxygen enters the lungs and passes into the blood. When you exhale, carbon dioxide is removed from the body. This system works continuously to supply oxygen needed for energy production.',
+                    'hi-IN': 'यह मानव श्वसन तंत्र है, जो श्वास और गैसों के आदान-प्रदान में मदद करता है। इसमें नाक, श्वासनली, फेफड़े और डायाफ्राम शामिल हैं। सांस लेने पर ऑक्सीजन फेफड़ों में जाती है और रक्त में मिलती है।',
+                    'kn-IN': 'ಇದು ಮಾನವ ಉಸಿರಾಟ ವ್ಯವಸ್ಥೆ, ಇದು ಉಸಿರಾಟ ಮತ್ತು ಅನಿಲ ವಿನಿಮಯಕ್ಕೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಇದರಲ್ಲಿ ಮೂಗು, ಶ್ವಾಸನಾಳ, ಶ್ವಾಸಕೋಶಗಳು ಮತ್ತು ಡಯಾಫ್ರಮ್ ಒಳಗೊಂಡಿವೆ. ಉಸಿರೆಳೆದಾಗ ಆಮ್ಲಜನಕ ಶ್ವಾಸಕೋಶಗಳಿಗೆ ಹೋಗಿ ರಕ್ತದಲ್ಲಿ ಸೇರುತ್ತದೆ.'
+                },
+
+                'volcano': {
+                    'en-US': 'This is a Volcano, an opening in the Earth’s crust through which molten rock, ash, and gases escape. Magma from deep inside the Earth rises to the surface during an eruption. When magma reaches the surface, it is called lava. Volcanoes can create mountains and new land but can also cause destruction during eruptions.',
+                    'hi-IN': 'यह ज्वालामुखी है, पृथ्वी की पपड़ी में एक खुला स्थान जिससे पिघला हुआ पत्थर, राख और गैसें बाहर निकलती हैं। जब मैग्मा सतह पर पहुंचता है तो उसे लावा कहा जाता है। ज्वालामुखी नए भूभाग बना सकते हैं।',
+                    'kn-IN': 'ಇದು ಜ್ವಾಲಾಮುಖಿ, ಭೂಮಿಯ ಭೂಪಟಲದಲ್ಲಿರುವ ತೆರವು, ಇದರಿಂದ ಕರಗಿದ ಕಲ್ಲು, ಭಸ್ಮ ಮತ್ತು ಅನಿಲಗಳು ಹೊರಬರುತ್ತವೆ. ಮೇಲ್ಮೈಗೆ ಬಂದ ಮ್ಯಾಗ್ಮಾವನ್ನು ಲಾವಾ ಎಂದು ಕರೆಯುತ್ತಾರೆ. ಜ್ವಾಲಾಮುಖಿಗಳು ಹೊಸ ಭೂಭಾಗವನ್ನು ರಚಿಸಬಹುದು.'
+                },
+
+                'water_cycle': {
+                    'en-US': 'This is the Water Cycle, the continuous movement of water on, above, and below the Earth’s surface. It includes evaporation, condensation, precipitation, and collection. Heat from the Sun causes water to evaporate into vapor, which cools and condenses into clouds. When clouds become heavy, water falls as rain or snow. This cycle maintains the balance of water on Earth.',
+                    'hi-IN': 'यह जल चक्र है, पृथ्वी पर पानी की निरंतर गति। इसमें वाष्पीकरण, संघनन, वर्षा और संग्रह शामिल हैं। सूर्य की गर्मी से पानी वाष्प बनता है, बादल बनते हैं और फिर वर्षा होती है।',
+                    'kn-IN': 'ಇದು ಜಲಚಕ್ರ, ಭೂಮಿಯ ಮೇಲೆ ನೀರಿನ ನಿರಂತರ ಚಲನ. ಇದರಲ್ಲಿ ಆವೇಶೀಕರಣ, ಸಂಕುಚನ, ಮಳೆ ಮತ್ತು ಸಂಗ್ರಹಣೆ ಸೇರಿವೆ. ಸೂರ್ಯನ ತಾಪದಿಂದ ನೀರು ಆವಿಯಾಗುತ್ತದೆ, ಮೋಡಗಳಾಗಿ ರೂಪುಗೊಂಡು ನಂತರ ಮಳೆಯಾಗಿ ಬೀಳುತ್ತದೆ.'
+                },
+
+                'atomic_models': {
+                    'en-US': 'These are Atomic Models, scientific representations that help us understand the structure of atoms. Early models like Dalton’s model treated atoms as solid spheres. Thomson proposed the plum pudding model, Rutherford introduced the nuclear model, and Bohr described electrons moving in fixed energy levels. Modern atomic theory explains atoms using probability clouds. These models helped scientists understand matter at the microscopic level.',
+                    'hi-IN': 'ये परमाणु मॉडल हैं, जो परमाणु की संरचना को समझने में मदद करते हैं। डाल्टन ने परमाणु को ठोस गोला माना, थॉमसन ने प्लम पुडिंग मॉडल दिया, रदरफोर्ड ने नाभिकीय मॉडल प्रस्तुत किया और बोहर ने ऊर्जा स्तरों का वर्णन किया।',
+                    'kn-IN': 'ಇವು ಅಣು ಮಾದರಿಗಳು, ಅಣುವಿನ ರಚನೆಯನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ಸಹಾಯ ಮಾಡುವ ವೈಜ್ಞಾನಿಕ ಪ್ರತಿನಿಧಿಗಳು. ಡಾಲ್ಟನ್ ಅಣುವನ್ನು ಘನ ಗೋಳವಾಗಿ ವಿವರಿಸಿದರು, ಥಾಮ್ಸನ್ ಪ್ಲಮ್ ಪುಡಿಂಗ್ ಮಾದರಿಯನ್ನು ನೀಡಿದರು, ರದರ್‌ಫೋರ್ಡ್ ಅಣು ಕೇಂದ್ರ ಮಾದರಿಯನ್ನು ಪರಿಚಯಿಸಿದರು ಮತ್ತು ಬೋರ್ ಶಕ್ತಿ ಮಟ್ಟಗಳನ್ನು ವಿವರಿಸಿದರು.'
+                }
+            };
+            
+            // For admin-uploaded models (not in the hardcoded lookup), use the admin's
+            // description as the primary English explanation, with translated intros.
+            const adminDesc = modelDesc && modelDesc.trim()
+                ? modelDesc
+                : `This is ${modelName}, a ${modelSubject} learning model. Explore it in augmented reality to understand its structure and significance in detail.`;
+
+            const modelExplanations = explanations[modelId] || {
+                'en-US': adminDesc,
+                'hi-IN': `यह ${modelName} है — ${modelSubject} विषय से संबंधित एक 3D मॉडल। ${adminDesc}`,
+                'kn-IN': `ಇದು ${modelName} — ${modelSubject} ವಿಷಯಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಒಂದು 3D ಮಾದರಿ. ${adminDesc}`
+            };
+            
+            const text = modelExplanations[currentLang] || modelExplanations['en-US'];
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = currentLang;
+            utterance.rate = 0.85;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+            
+            // Try to find a voice for the selected language
+            const voices = speechSynth.getVoices();
+            const voice = voices.find(v => v.lang.startsWith(currentLang.split('-')[0]));
+            if (voice) {
+                utterance.voice = voice;
+                console.log('[AR] Using voice:', voice.name, voice.lang);
+            } else {
+                console.warn('[AR] No voice found for', currentLang, '- using default');
+            }
+            
+            utterance.onstart = () => {
+                isSpeaking = true;
+                document.getElementById('btn-ar-voice').classList.add('active');
+                document.getElementById('btn-ar-voice').innerHTML = '⏸ Stop';
+            };
+            
+            utterance.onend = () => {
+                isSpeaking = false;
+                document.getElementById('btn-ar-voice').classList.remove('active');
+                document.getElementById('btn-ar-voice').innerHTML = '🔊 Explain';
+            };
+            
+            speechSynth.speak(utterance);
+            arInteractions++;
+        }
+
+        function resetScale() {
+            modelScale = 2.5;
+            document.getElementById('scale-slider').value = '2.5';
+            if (modelMesh) modelMesh.scale.setScalar(getBaseScale() * 2.5);
+            autoRotating = true;
+            arInteractions++;
+            document.getElementById('btn-ar-auto').classList.add('active');
+            document.getElementById('btn-ar-auto').innerHTML = '🔄 Spin';
+        }
+
+        // ── AR usage tracking ─────────────────────────────────────────
+        async function trackARUsage() {
+            if (arTracked) return;
+            if (!modelId || !arStartTime) return;
+            const timeSpent = Math.floor((Date.now() - arStartTime) / 1000);
+            if (timeSpent <= 0) return;
+            arTracked = true;
+            try {
+                // window.api comes from api.js (classic script)
+                await window.api.post('/3d/track-usage', {
+                    model_id: modelId,
+                    time_spent: timeSpent,
+                    interactions: arInteractions
+                });
+            } catch (e) {
+                console.error('[AR] Usage tracking failed:', e);
+            }
+        }
+
+        // ── Status helpers ────────────────────────────────────────────
+        function setStatus(title, sub) {
+            document.getElementById('ar-status').classList.remove('hidden');
+            document.getElementById('status-title').textContent = title;
+            document.getElementById('status-sub').textContent = sub;
+        }
+        function hideStatus() {
+            document.getElementById('ar-status').classList.add('hidden');
+        }
+
+        // ── Navigation ────────────────────────────────────────────────
+        function goBack() {
+            trackARUsage().finally(() => {
+                if (mindarThree) {
+                    if (animFrameId) cancelAnimationFrame(animFrameId);
+                    mindarThree.stop();
+                }
+                history.back();
+            });
+        }
+
+        // ── Boot ──────────────────────────────────────────────────────
+        // Modules are deferred, so DOMContentLoaded may have already fired.
+        function _boot() {
+            if (!modelId) {
+                setStatus('⚠️ No Model Selected', 'Go back to the 3D Explorer and click AR on a model.');
+                return;
+            }
+            startAR();
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', _boot);
+        } else {
+            _boot();
+        }
+
+        // Cleanup on leave
+        window.addEventListener('beforeunload', () => {
+            trackARUsage();
+            if (mindarThree) { try { mindarThree.stop(); } catch (_) { } }
+        });
+
+        // CRITICAL: expose onclick-called functions to window.
+        // Module-scope functions are NOT accessible from HTML onclick="" attributes.
+        Object.assign(window, { startAR, goBack, toggleWireframe, toggleShadow, toggleAutoRot, toggleVoice, cycleLang, resetScale });
+    </script>
+</body>
+
+</html>

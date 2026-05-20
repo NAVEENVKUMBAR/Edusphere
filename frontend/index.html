@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduSphere - Immersive and AI-powered Platform</title>
+  <meta name="description"
+    content="EduSphere: An intelligent learning ecosystem that converts textbooks into AI-powered content with interactive 3D exploration.">
+  <link rel="icon" type="image/png" href="assets/images/favicon.png">
+  <link rel="icon" type="image/x-icon" href="assets/images/favicon.ico">
+  <link rel="apple-touch-icon" href="assets/images/logo.png">
+  <link rel="stylesheet" href="css/main.css">
+  <style> 
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 20px;
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 99px;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--indigo-light);
+      margin-bottom: 28px;
+      animation: fadeIn 0.6s ease;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 20px;
+      animation: slideUp 0.7s ease;
+    }
+
+    .hero h1 .gradient {
+      background: var(--grad-brand);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      font-size: 1.15rem;
+      color: var(--text-secondary);
+      max-width: 560px;
+      margin: 0 auto 36px;
+      animation: slideUp 0.8s ease;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: slideUp 0.9s ease;
+    }
+
+    .features {
+      padding: 80px 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .features h2 {
+      text-align: center;
+      font-size: 2.2rem;
+      margin-bottom: 12px;
+    }
+
+    .features>p {
+      text-align: center;
+      color: var(--text-secondary);
+      margin-bottom: 52px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .feature-card {
+      padding: 28px;
+      border-radius: var(--radius);
+      cursor: default;
+    }
+
+    .feature-icon {
+      font-size: 36px;
+      margin-bottom: 16px;
+    }
+
+    .feature-card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+    }
+
+    .feature-card p {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .roles-section {
+      padding: 60px 40px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .roles-section h2 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 40px;
+    }
+
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .role-card {
+      padding: 32px 24px;
+      text-align: center;
+      border-radius: var(--radius);
+    }
+
+    .role-icon {
+      font-size: 42px;
+      margin-bottom: 16px;
+    }
+
+    .role-card h3 {
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+    }
+
+    .role-card ul {
+      list-style: none;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      line-height: 1.8;
+    }
+
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-secondary);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .nav-logo {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-logo img {
+      height: 50px;
+      width: auto;
+      filter: drop-shadow(0 2px 8px rgba(99, 102, 241, 0.3));
+    }
+
+    .nav-logo span {
+      color: var(--indigo-light);
+    }
+
+    .hero {
+      padding-top: 150px;
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(20px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @media(max-width:700px) {
+      .roles-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .navbar {
+        padding: 12px 20px;
+      }
+
+      .features {
+        padding: 60px 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-mesh"></div>
+
+  <nav class="navbar">
+    <div class="nav-logo">
+      <img src="assets/images/logo.png" alt="EduSphere Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline'">
+      <span style="display:none">🧠 Edu<span>Sphere</span></span>
+    </div>
+    <div style="display:flex;gap:12px;">
+      <a href="login.html?force=1" class="btn btn-ghost btn-sm">Login</a>
+      <a href="register.html" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-badge">✨ Immersive + AI-Powered Learning</div>
+    <h1>
+      The Future of<br>
+      <span class="gradient">Smart Education</span>
+    </h1>
+    <p>Convert textbooks into AI-structured content. Generate quizzes instantly. Explore concepts in immersive 3D. Learn
+      smarter with EduSphere.</p>
+    <div class="hero-actions">
+      <a href="register.html" class="btn btn-primary btn-lg">🚀 Start Learning</a>
+      <a href="login.html?force=1" class="btn btn-ghost btn-lg">Sign In</a>
+    </div>
+  </section>
+
+  <section class="features">
+    <h2>Everything You Need to <span style="color:var(--indigo-light)">Excel</span></h2>
+    <p>A complete learning ecosystem for teachers and students</p>
+    <div class="features-grid">
+      <div class="feature-card glass">
+        <div class="feature-icon">📗</div>
+        <h3>AI Textbook Engine</h3>
+        <p>Upload any PDF and get it instantly structured into chapters, topics, and subtopics using Gemini AI with ≥90%
+          accuracy.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon">🧪</div>
+        <h3>Smart Quiz Generator</h3>
+        <p>Auto-generate MCQ, True/False, and short-answer quizzes with auto-evaluation and detailed explanations.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon">🤖</div>
+        <h3>AI Tutor</h3>
+        <p>24/7 intelligent doubt solver grounded to your textbook. Multi-turn conversation with step-by-step
+          explanations.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon">🌐</div>
+        <h3>3D Exploration</h3>
+        <p>Immersive Three.js 3D model viewer. Students independently explore concepts — rotate, zoom, pan with guided
+          tours.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon">📊</div>
+        <h3>Smart Analytics</h3>
+        <p>Track performance, identify weak areas, monitor 3D usage, and get actionable insights for teachers and
+          students.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon">📝</div>
+        <h3>Worksheets & Flashcards</h3>
+        <p>Auto-generate printable worksheets and interactive flashcard decks. Export to PDF with one click.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="roles-section">
+    <h2>Built for Every <span style="color:var(--purple)">Role</span></h2>
+    <div class="roles-grid">
+      <div class="role-card glass">
+        <div class="role-icon">👑</div>
+        <h3>Admin</h3>
+        <ul>
+          <li>Platform governance</li>
+          <li>Manage 3D model library</li>
+          <li>User management</li>
+          <li>Platform analytics</li>
+        </ul>
+      </div>
+      <div class="role-card glass">
+        <div class="role-icon">👩‍🏫</div>
+        <h3>Teacher</h3>
+        <ul>
+          <li>Upload & structure textbooks</li>
+          <li>Generate quizzes & worksheets</li>
+          <li>Manage classrooms</li>
+          <li>Preview 3D models</li>
+          <li>Track student performance</li>
+        </ul>
+      </div>
+      <div class="role-card glass">
+        <div class="role-icon">👨‍🎓</div>
+        <h3>Student</h3>
+        <ul>
+          <li>Study AI-structured content</li>
+          <li>Attempt quizzes</li>
+          <li>Chat with AI tutor</li>
+          <li>Explore 3D models freely</li>
+          <li>Track personal progress</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer
+    style="text-align:center;padding:40px;color:var(--text-muted);border-top:1px solid var(--border);font-size:0.875rem;">
+    © 2025 EduSphere - Immersive and AI-powered Platform. Built with ❤️ for educators.
+  </footer>
+
+  <script src="js/api.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Print AR Target Card — AI-3D Learning Platform</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a1a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 32px 20px;
+            gap: 28px;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            background: linear-gradient(90deg, #6366f1, #8b5cf6, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            text-align: center;
+            font-size: .9rem;
+            max-width: 480px;
+            line-height: 1.6;
+        }
+
+        /* Print button */
+        .btn-print {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            color: #fff;
+            padding: 12px 32px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, .4);
+            transition: all .2s;
+        }
+
+        .btn-print:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(99, 102, 241, .5);
+        }
+
+        /* Card container */
+        .card-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 960px;
+            width: 100%;
+        }
+
+        /* Subject AR cards */
+        .ar-card {
+            background: #fff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, .5);
+            color: #1a1a2e;
+            page-break-inside: avoid;
+        }
+
+        .ar-card-header {
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ar-card-icon {
+            font-size: 1.8rem;
+        }
+
+        .ar-card-label {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .ar-card-sub {
+            font-size: .75rem;
+            opacity: .6;
+        }
+
+        /* The actual AR target image area */
+        .ar-target-area {
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .ar-target-area img {
+            width: 100%;
+            max-width: 220px;
+            border: 3px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .ar-card-footer {
+            padding: 12px 16px;
+            font-size: .75rem;
+            color: #64748b;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .ar-badge {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: .72rem;
+            font-weight: 600;
+        }
+
+        /* Universal card (the one that actually gets tracked) */
+        .universal-card {
+            max-width: 400px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 16px 48px rgba(99, 102, 241, .4);
+        }
+
+        .universal-header {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            padding: 20px;
+            text-align: center;
+            color: #fff;
+        }
+
+        .universal-header h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .universal-header p {
+            font-size: .8rem;
+            opacity: .85;
+            margin-top: 4px;
+        }
+
+        .universal-target {
+            padding: 24px;
+            display: flex;
+            justify-content: center;
+            background: #fff;
+        }
+
+        .universal-target img {
+            width: 200px;
+            height: 200px;
+            object-fit: contain;
+            border: 4px solid #e2e8f0;
+            border-radius: 12px;
+        }
+
+        .universal-footer {
+            padding: 14px 20px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .model-chip {
+            background: #eef2ff;
+            border-radius: 6px;
+            padding: 5px 8px;
+            font-size: .7rem;
+            text-align: center;
+            color: #4f46e5;
+            font-weight: 600;
+        }
+
+        /* Instructions */
+        .instructions {
+            max-width: 560px;
+            background: rgba(99, 102, 241, .1);
+            border: 1px solid rgba(99, 102, 241, .3);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .instructions h3 {
+            font-size: 1rem;
+            color: #a5b4fc;
+            margin-bottom: 14px;
+        }
+
+        .step {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .step-num {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .8rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .step-text {
+            font-size: .88rem;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+
+        .step-text strong {
+            color: #a5b4fc;
+        }
+
+        /* ── Print styles ────────────────────────────────── */
+        @media print {
+            body {
+                background: #fff !important;
+                color: #000 !important;
+                padding: 0;
+            }
+
+            .btn-print,
+            .instructions,
+            h1,
+            .subtitle,
+            .no-print {
+                display: none !important;
+            }
+
+            .universal-card {
+                box-shadow: none;
+                border: 2px solid #6366f1;
+                margin: 20px auto;
+            }
+
+            .universal-header {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🔮 AR Learning Target Card</h1>
+    <p class="subtitle">Print this card, then open any 3D model in your learning portal and tap <strong>🔮 View in
+            AR</strong>. Point your camera here — the 3D model will appear on the card!</p>
+
+    <button class="btn-print" onclick="window.print()">🖨️ Print This Card</button>
+
+    <!-- Universal AR target card (the single marker for all 13 models) -->
+    <div class="universal-card">
+        <div class="universal-header">
+            <h2>🔮 AI-3D Learning AR Card</h2>
+            <p>Point your camera at the pattern below</p>
+        </div>
+        <div class="universal-target">
+            <!--
+                This is the MindAR sample target image.
+                It serves as the universal image target for ALL 13 science models.
+                Students print this card once and use it for any model.
+
+                Source: https://hiukim.github.io/mind-ar-js-doc/assets/quick-start/card.png
+                This image is MindAR's example card — freely usable and pre-compiled into card.mind
+            -->
+            <img src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.png"
+                alt="AR Learning Target — print and point camera at this card">
+        </div>
+        <div class="universal-footer">
+            <p style="font-size:.78rem;color:#64748b;margin-bottom:10px;">Works with all 13 science models:</p>
+            <div class="models-grid">
+                <div class="model-chip">🧬 DNA</div>
+                <div class="model-chip">🧠 Brain</div>
+                <div class="model-chip">♥ Heart</div>
+                <div class="model-chip">🦷 Skeleton</div>
+                <div class="model-chip">🫁 Respiration</div>
+                <div class="model-chip">🍽 Digestion</div>
+                <div class="model-chip">⚛ Atom</div>
+                <div class="model-chip">⚡ Circuit</div>
+                <div class="model-chip">🌍 Earth</div>
+                <div class="model-chip">🪨 Earth Core</div>
+                <div class="model-chip">🌋 Volcano</div>
+                <div class="model-chip">💧 Water Cycle</div>
+                <div class="model-chip">🪐 Solar System</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step-by-step instructions -->
+    <div class="instructions no-print">
+        <h3>📱 How to Use AR</h3>
+        <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-text"><strong>Print this page</strong> (or display the card full-screen on another device)
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-text">Open the <strong>3D Explorer</strong> on your phone/tablet (Android Chrome works
+                best)</div>
+        </div>
+        <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-text">Click <strong>🔮 View in AR</strong> on any of the 13 science models</div>
+        </div>
+        <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-text">Allow camera access when prompted</div>
+        </div>
+        <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-text"><strong>Point the camera</strong> at the card above — the 3D model will anchor on it!
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">6</div>
+            <div class="step-text">Use the <strong>scale slider</strong> to resize, pinch-zoom the card to see more
+                detail</div>
+        </div>
+    </div>
+
+    <p class="subtitle no-print" style="font-size:.8rem;color:#475569;">
+        💡 Tip: For best tracking, ensure the card is on a flat surface with good lighting.
+        A 10×10 cm print works perfectly.
+    </p>
+
+</body>
+
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile AR Setup Guide</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        h1 { font-size: 1.8rem; margin-bottom: 10px; }
+        .icon { font-size: 3rem; margin-bottom: 20px; }
+        .step {
+            background: rgba(255,255,255,0.15);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        .step h3 { margin-bottom: 10px; font-size: 1.1rem; }
+        .step p { line-height: 1.6; opacity: 0.9; }
+        .warning {
+            background: rgba(255,193,7,0.2);
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .btn {
+            display: inline-block;
+            background: #fff;
+            color: #667eea;
+            padding: 12px 24px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+        code {
+            background: rgba(0,0,0,0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon">📱🔮</div>
+        <h1>Mobile AR Setup Guide</h1>
+        <p style="margin-bottom: 30px; opacity: 0.9;">Follow these steps to use AR on your mobile device</p>
+
+        <div class="warning">
+            <strong>⚠️ Important:</strong> AR requires HTTPS on mobile browsers for camera access. Localhost won't work on mobile.
+        </div>
+
+        <div class="step">
+            <h3>🌐 Step 1: Deploy with HTTPS</h3>
+            <p>Deploy your application to a hosting service that provides HTTPS:</p>
+            <ul style="margin-top: 10px; padding-left: 20px; line-height: 1.8;">
+                <li><strong>Vercel</strong> - Free, automatic HTTPS</li>
+                <li><strong>Netlify</strong> - Free, automatic HTTPS</li>
+                <li><strong>GitHub Pages</strong> - Free with custom domain</li>
+                <li><strong>ngrok</strong> - Temporary HTTPS tunnel for testing</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <h3>🔧 Step 2: Quick Test with ngrok</h3>
+            <p>For immediate testing without deployment:</p>
+            <ol style="margin-top: 10px; padding-left: 20px; line-height: 1.8;">
+                <li>Download ngrok from <code>ngrok.com</code></li>
+                <li>Run: <code>ngrok http 3000</code></li>
+                <li>Use the HTTPS URL provided (e.g., <code>https://abc123.ngrok.io</code>)</li>
+                <li>Access from your mobile browser</li>
+            </ol>
+        </div>
+
+        <div class="step">
+            <h3>📷 Step 3: Camera Permissions</h3>
+            <p>When prompted, allow camera access in your mobile browser. If denied:</p>
+            <ul style="margin-top: 10px; padding-left: 20px; line-height: 1.8;">
+                <li><strong>Chrome:</strong> Settings → Site Settings → Camera</li>
+                <li><strong>Safari:</strong> Settings → Safari → Camera</li>
+                <li>Reload the page after granting permission</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <h3>🖨️ Step 4: Print AR Marker</h3>
+            <p>Print the AR tracking card on A4 paper. The marker must be clearly visible and well-lit for tracking to work.</p>
+        </div>
+
+        <div class="step">
+            <h3>✅ Supported Browsers</h3>
+            <p><strong>Mobile:</strong> Chrome (Android), Safari (iOS 11.3+)</p>
+            <p><strong>Desktop:</strong> Chrome, Firefox, Edge, Safari</p>
+        </div>
+
+        <a href="models.html" class="btn">← Back to 3D Models</a>
+    </div>
+</body>
+</html>

@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Student Dashboard — EduSphere</title>
+    <link rel="icon" type="image/png" href="../../assets/images/favicon.png">
+    <link rel="icon" type="image/x-icon" href="../../assets/images/favicon.ico">
+    <link rel="apple-touch-icon" href="../../assets/images/logo.png">
+    <link rel="stylesheet" href="../../css/main.css">
+    <style>
+        .quiz-option {
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            margin-bottom: 8px;
+            transition: all .2s;
+        }
+
+        .quiz-option:hover {
+            border-color: var(--indigo);
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        .quiz-option.selected {
+            border-color: var(--indigo);
+            background: rgba(99, 102, 241, 0.18);
+            color: var(--indigo-light);
+        }
+
+        .quiz-option.correct {
+            border-color: var(--emerald);
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--emerald);
+        }
+
+        .quiz-option.wrong {
+            border-color: var(--rose);
+            background: rgba(244, 63, 94, 0.12);
+            color: var(--rose);
+        }
+
+        .fc-container {
+            display: flex;
+            align-items: center;
+            flex-direction: column;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .fc-nav {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* Light theme overrides for 3D explorer */
+        html[data-theme='light'] .model-list-item {
+            background: rgba(99, 102, 241, 0.05) !important;
+        }
+
+        html[data-theme='light'] .model-list-item:hover {
+            background: rgba(99, 102, 241, 0.12) !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-mesh"></div>
+    
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">
+        ☰
+    </button>
+    
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <img src="../../assets/images/logo.png" alt="EduSphere" style="height: 40px; width: auto;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+            <div style="display:none;">
+                <div class="logo-icon">🧠</div>
+                <div class="logo-text">Edu<span>Sphere</span></div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <p class="nav-section-title">Learning</p>
+            <a class="nav-item active" href="#" onclick="showSection('overview',this)"><span class="nav-icon">🏠</span>
+                Home</a>
+            <a class="nav-item" href="#" onclick="showSection('quizzes',this)"><span class="nav-icon">🧪</span> My
+                Quizzes</a>
+            <a class="nav-item" href="#" onclick="showSection('flashcards',this)"><span class="nav-icon">🃏</span>
+                Flashcards</a>
+            <a class="nav-item" href="#" onclick="showSection('tutor',this)"><span class="nav-icon">🤖</span> AI
+                Tutor</a>
+            <a class="nav-item" href="models.html"><span class="nav-icon">📐</span> 3D
+                Models</a>
+            <p class="nav-section-title">Progress</p>
+            <a class="nav-item" href="#" onclick="showSection('progress',this)"><span class="nav-icon">📊</span> My
+                Progress</a>
+            <p class="nav-section-title">Account</p>
+            <a class="nav-item" href="#" onclick="logout()"><span class="nav-icon">🚪</span> Logout</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar" id="user-avatar">S</div>
+                <div class="user-details">
+                    <div class="user-name" id="user-name">Student</div>
+                    <div class="user-role" id="user-role">student</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <!-- OVERVIEW -->
+        <section id="section-overview">
+            <div class="page-header">
+                <h1 id="welcome-msg">Welcome! 👋</h1>
+                <p>Your personalized learning dashboard</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card glass indigo">
+                    <div class="stat-icon">🧪</div>
+                    <div class="stat-value" id="p-quizzes">—</div>
+                    <div class="stat-label">Quizzes Attempted</div>
+                </div>
+                <div class="stat-card glass emerald">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-value" id="p-avg">—</div>
+                    <div class="stat-label">Average Score</div>
+                </div>
+                <div class="stat-card glass purple">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-value" id="p-passed">—</div>
+                    <div class="stat-label">Passed</div>
+                </div>
+                <div class="stat-card glass cyan">
+                    <div class="stat-icon">🤖</div>
+                    <div class="stat-value" id="p-sessions">—</div>
+                    <div class="stat-label">Tutor Sessions</div>
+                </div>
+                <div class="stat-card glass amber" id="attendance-card">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-value" id="p-attendance">—</div>
+                    <div class="stat-label">Attendance</div>
+                </div>
+            </div>
+            <div class="glass" style="padding:24px;border-radius:var(--radius);">
+                <h3 style="margin-bottom:16px;">⚠️ Weak Areas</h3>
+                <div id="weak-areas">—</div>
+            </div>
+        </section>
+
+        <!-- QUIZZES -->
+        <section id="section-quizzes" style="display:none;">
+            <div class="page-header">
+                <h1>🧪 My Quizzes</h1>
+                <p>Attempt quizzes assigned to your classroom</p>
+            </div>
+            <div id="quiz-list-student"
+                style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;"></div>
+            <!-- Active quiz attempt -->
+            <div id="quiz-attempt" style="display:none;margin-top:24px;">
+                <div class="glass" style="padding:28px;border-radius:var(--radius);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                        <h2 id="qa-title" style="font-size:1.1rem;"></h2>
+                        <div id="qa-progress-text" style="font-size:.85rem;color:var(--text-muted);"></div>
+                    </div>
+                    <div class="progress" style="margin-bottom:24px;">
+                        <div class="progress-bar" id="qa-progress-bar" style="width:0%"></div>
+                    </div>
+                    <div id="qa-question-card"></div>
+                    <div style="display:flex;justify-content:space-between;margin-top:20px;">
+                        <button class="btn btn-ghost" id="qa-prev-btn" onclick="qaNav(-1)" style="display:none;">←
+                            Prev</button>
+                        <button class="btn btn-primary" id="qa-next-btn" onclick="qaNav(1)">Next →</button>
+                        <button class="btn btn-primary" id="qa-submit-btn" onclick="submitQuiz()"
+                            style="display:none;">Submit Quiz ✅</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Results -->
+            <div id="quiz-result" style="display:none;margin-top:24px;">
+                <div class="glass" style="padding:28px;border-radius:var(--radius);">
+                    <h2 style="margin-bottom:16px;">📊 Quiz Results</h2>
+                    <div id="qa-result-summary" style="margin-bottom:24px;"></div>
+                    <div id="qa-result-detail"></div>
+                    <button class="btn btn-ghost" style="margin-top:20px;" onclick="closeQuizAttempt()">← Back to
+                        Quizzes</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- FLASHCARDS -->
+        <section id="section-flashcards" style="display:none;">
+            <div class="page-header">
+                <h1>🃏 Flashcards</h1>
+                <p>Review term-definition pairs</p>
+            </div>
+            <div id="fc-deck-list"
+                style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;"></div>
+            <div id="fc-viewer" style="display:none;margin-top:24px;">
+                <div class="glass" style="padding:24px;border-radius:var(--radius);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                        <h3 id="fc-deck-title">Flashcards</h3>
+                        <button class="btn btn-ghost btn-sm" onclick="closeFCViewer()">✕ Close</button>
+                    </div>
+                    <div class="fc-container">
+                        <div class="flashcard-scene" onclick="flipCard()">
+                            <div class="flashcard-card" id="fc-card">
+                                <div class="flashcard-front">
+                                    <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:8px;">TERM</p>
+                                    <h3 id="fc-term" style="font-size:1.1rem;"></h3>
+                                </div>
+                                <div class="flashcard-back">
+                                    <p style="font-size:.85rem;color:var(--purple);margin-bottom:8px;">DEFINITION</p>
+                                    <p id="fc-def" style="font-size:.9rem;line-height:1.5;"></p>
+                                </div>
+                            </div>
+                        </div>
+                        <p style="font-size:.8rem;color:var(--text-muted);">Click card to flip •<span id="fc-counter">
+                                1/1</span></p>
+                        <div class="fc-nav">
+                            <button class="btn btn-ghost btn-sm" onclick="fcNav(-1)">← Prev</button>
+                            <button class="btn btn-ghost btn-sm" onclick="fcNav(1)">Next →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI TUTOR -->
+        <section id="section-tutor" style="display:none;">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h1>🤖 AI Tutor</h1>
+                    <p>Ask anything — your personal AI teacher</p>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <select id="tutor-textbook" class="form-control" style="max-width:220px;"
+                        onchange="tutorTextbookChanged()">
+                        <option value="">General (No context)</option>
+                    </select>
+                    <button class="btn btn-ghost btn-sm" onclick="newTutorSession()">🔄 New Chat</button>
+                </div>
+            </div>
+            <div class="chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="chat-bubble ai">👋 Hi! I'm your AI tutor. Ask me anything about your studies — I'll
+                        explain it step by step!</div>
+                </div>
+                <div class="chat-input-area">
+                    <textarea class="chat-input" id="chat-input" placeholder="Type your question..." rows="1"
+                        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+                    <button class="btn btn-primary" onclick="sendMessage()" style="white-space:nowrap;">Send 🚀</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3D EXPLORER -->
+        <section id="section-explorer3d" style="display:none;">
+            <div class="page-header">
+                <h1>🌐 3D Explorer</h1>
+                <p>Independently explore educational 3D models</p>
+            </div>
+            <div class="glass"
+                style="padding:16px;border-radius:var(--radius);margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap;">
+                <input type="text" id="e3d-search" class="form-control" placeholder="Search models..."
+                    style="max-width:260px;">
+                <select id="e3d-subject" class="form-control" style="max-width:180px;">
+                    <option value="">All Subjects</option>
+                    <option>Biology</option>
+                    <option>Physics</option>
+                    <option>Chemistry</option>
+                    <option>Mathematics</option>
+                    <option>Geography</option>
+                </select>
+                <button class="btn btn-ghost" onclick="loadExplorer3D()">🔍 Search</button>
+            </div>
+            <div id="explorer3d-grid"
+                style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;"></div>
+            <div id="e3d-viewer" style="display:none;margin-top:24px;">
+                <div class="glass" style="padding:24px;border-radius:var(--radius);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                        <h3 id="e3d-model-title">3D Model</h3>
+                        <div style="display:flex;gap:10px;">
+                            <button class="btn btn-ghost btn-sm" onclick="resetView()">⟳ Reset</button>
+                            <button class="btn btn-ghost btn-sm" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+                            <button class="btn btn-ghost btn-sm" onclick="closeE3DViewer()">✕ Close</button>
+                        </div>
+                    </div>
+                    <div id="e3d-canvas-wrap"
+                        style="width:100%;height:480px;border-radius:var(--radius-sm);overflow:hidden;background:#050510;position:relative;">
+                        <canvas id="e3d-canvas" style="width:100%;height:100%;display:block;"></canvas>
+                        <div id="e3d-loading"
+                            style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.8);color:white;font-size:1rem;">
+                            <div style="text-align:center;">
+                                <div class="spinner" style="margin:0 auto 12px;"></div>
+                                <p>Loading 3D Model...</p>
+                            </div>
+                        </div>
+                        <div
+                            style="position:absolute;bottom:12px;left:12px;font-size:.75rem;color:rgba(255,255,255,0.5);">
+                            Drag to rotate • Scroll to zoom • Right-drag to pan</div>
+                    </div>
+                    <div id="e3d-description"
+                        style="margin-top:16px;padding:16px;background:rgba(255,255,255,0.03);border-radius:var(--radius-sm);font-size:.9rem;color:var(--text-secondary);">
+                    </div>
+                    <div id="e3d-labels" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROGRESS -->
+        <section id="section-progress" style="display:none;">
+            <div class="page-header">
+                <h1>📊 My Progress</h1>
+                <p>Track your learning journey</p>
+            </div>
+            <div id="progress-content">
+                <div class="loading-wrapper">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="../../js/api.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script>
+        // Mobile sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', (e) => {
+            const sidebar = document.getElementById('sidebar');
+            const toggle = document.querySelector('.mobile-menu-toggle');
+            if (window.innerWidth <= 900 && sidebar.classList.contains('open') && 
+                !sidebar.contains(e.target) && !toggle.contains(e.target)) {
+                sidebar.classList.remove('open');
+            }
+        });
+        
+        const user = requireAuth(["student"]);
+        if (user) {
+            renderSidebarUser();
+            document.getElementById("welcome-msg").textContent = `Welcome back, ${user.name}! 👋`;
+            loadOverview();
+            loadTutorTextbooks();
+        }
+
+        function showSection(name, el) {
+            document.querySelectorAll("main > section").forEach(s => s.style.display = "none");
+            document.getElementById(`section-${name}`).style.display = "block";
+            document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+            if (el) el.classList.add("active");
+            if (name === "overview") loadOverview();
+            if (name === "quizzes") loadStudentQuizzes();
+            if (name === "flashcards") loadFlashcardDecks();
+            if (name === "explorer3d") loadExplorer3D();
+            if (name === "progress") loadProgress();
+        }
+
+        async function loadOverview() {
+            try {
+                // Use enhanced API method
+                const data = await API.getStudentAnalytics();
+                
+                document.getElementById("p-quizzes").textContent = data.total_quizzes_attempted || 0;
+                document.getElementById("p-avg").textContent = (data.average_score || 0) + "%";
+                document.getElementById("p-passed").textContent = data.passed_quizzes || 0;
+                document.getElementById("p-sessions").textContent = data.tutor_sessions || 0;
+                
+                // Display attendance
+                const attendance = data.attendance || {};
+                const attendancePercentage = attendance.percentage || 0;
+                const attendanceCard = document.getElementById("attendance-card");
+                
+                document.getElementById("p-attendance").textContent = attendancePercentage + "%";
+                
+                // Change card color based on attendance percentage
+                attendanceCard.classList.remove('amber', 'emerald', 'rose');
+                if (attendancePercentage >= 75) {
+                    attendanceCard.classList.add('emerald');
+                } else if (attendancePercentage >= 50) {
+                    attendanceCard.classList.add('amber');
+                } else {
+                    attendanceCard.classList.add('rose');
+                }
+                
+                // Add attendance details tooltip
+                if (attendance.total_days > 0) {
+                    const attendanceLabel = attendanceCard.querySelector('.stat-label');
+                    attendanceLabel.title = `Present: ${attendance.present_days} days | Absent: ${attendance.absent_days} days | Total: ${attendance.total_days} days`;
+                }
+                
+                // Enhanced weak areas display with AI tutor integration
+                const wa = data.weak_areas || [];
+                const weakAreasDiv = document.getElementById("weak-areas");
+                
+                if (wa.length) {
+                    weakAreasDiv.innerHTML = `
+                        <div style="margin-bottom: 12px;">
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px;">
+                                💡 Click any topic to ask Dr. LearnAI for help:
+                            </p>
+                            ${wa.map(a => `
+                                <span class="badge badge-rose" 
+                                      style="margin:4px; cursor: pointer;" 
+                                      onclick="askTutorAbout('${a}')"
+                                      title="Click to get help from AI tutor">
+                                    ⚠️ ${a}
+                                </span>
+                            `).join("")}
+                        </div>
+                    `;
+                } else {
+                    weakAreasDiv.innerHTML = `
+                        <div style="padding: 16px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius); text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 8px;">🎉</div>
+                            <p style="color: var(--emerald); font-weight: 600;">Excellent work!</p>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">No weak areas detected. Keep up the great performance!</p>
+                        </div>
+                    `;
+                }
+                
+                // Add 3D models explored stat if available
+                if (data.models_3d) {
+                    const modelsExploredEl = document.getElementById("p-3d-explored");
+                    if (modelsExploredEl) {
+                        modelsExploredEl.textContent = data.models_3d.models_explored || 0;
+                    }
+                }
+            } catch (e) { 
+                console.error("Failed to load student analytics:", e);
+            }
+        }
+        
+        // Helper function to open AI tutor with pre-filled question
+        function askTutorAbout(topic) {
+            // Switch to AI Tutor section
+            showSection('tutor', document.querySelector('.nav-item.active'));
+            
+            // Pre-fill and send question
+            setTimeout(() => {
+                const input = document.getElementById("tutor-input");
+                if (input) {
+                    input.value = `Can you help me understand "${topic}" better? I'm struggling with this concept.`;
+                    sendMessage();
+                }
+            }, 300);
+        }
+
+        // ==== QUIZ ATTEMPT ====
+        let quizData = null, qaAnswers = {}, qaIdx = 0;
+
+        async function loadStudentQuizzes() {
+            document.getElementById("quiz-attempt").style.display = "none";
+            document.getElementById("quiz-result").style.display = "none";
+            const container = document.getElementById("quiz-list-student");
+            container.innerHTML = `<div class="loading-wrapper" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+            try {
+                const quizzes = await api.get("/quiz/list");
+                if (!quizzes.length) { container.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🧪</div><h3>No quizzes available</h3></div>`; return; }
+                container.innerHTML = quizzes.map(q => `
+        <div class="glass" style="padding:20px;border-radius:var(--radius);">
+          <h3 style="font-size:.95rem;margin-bottom:8px;">${q.title}</h3>
+          <p style="font-size:.8rem;color:var(--text-secondary);margin-bottom:10px;">📌 ${q.topic}</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+            <span class="badge badge-${q.difficulty === 'easy' ? 'emerald' : q.difficulty === 'hard' ? 'rose' : 'amber'}">${q.difficulty}</span>
+            <span class="badge badge-indigo">${q.question_type}</span>
+          </div>
+          ${q.attempted 
+             ? `<button class="btn btn-ghost btn-sm" onclick="viewQuizResult('${q._id}')">View Results</button>`
+             : `<button class="btn btn-primary btn-sm" onclick="startQuiz('${q._id}')">Start Quiz →</button>`
+           }
+        </div>`).join("");
+            } catch (e) { toast("Failed to load quizzes", "error"); }
+        }
+
+        async function startQuiz(quizId) {
+            try {
+                const quiz = await api.get(`/quiz/${quizId}`);
+                quizData = quiz;
+                qaAnswers = {};
+                qaIdx = 0;
+                document.getElementById("quiz-list-student").style.display = "none";
+                document.getElementById("quiz-attempt").style.display = "block";
+                document.getElementById("qa-title").textContent = quiz.title;
+                renderQuestion();
+            } catch (e) { toast(e.message, "error"); }
+        }
+
+        function renderQuestion() {
+            const q = quizData.questions[qaIdx];
+            const total = quizData.questions.length;
+            document.getElementById("qa-progress-text").textContent = `Question ${qaIdx + 1} of ${total}`;
+            document.getElementById("qa-progress-bar").style.width = `${((qaIdx + 1) / total) * 100}%`;
+            document.getElementById("qa-prev-btn").style.display = qaIdx > 0 ? "inline-flex" : "none";
+            const isLast = qaIdx === total - 1;
+            document.getElementById("qa-next-btn").style.display = isLast ? "none" : "inline-flex";
+            document.getElementById("qa-submit-btn").style.display = isLast ? "inline-flex" : "none";
+
+            const opts = q.options ? Object.entries(q.options).map(([k, v]) => `
+      <div class="quiz-option ${qaAnswers[q.id] == k ? 'selected' : ''}" onclick="selectAnswer('${q.id}','${k}',this)">${k}. ${v}</div>`).join("")
+                : `<textarea class="form-control" rows="3" placeholder="Type your answer..." onchange="qaAnswers['${q.id}']=this.value">${qaAnswers[q.id] || ''}</textarea>`;
+
+            document.getElementById("qa-question-card").innerHTML = `
+      <div style="margin-bottom:16px;">
+        <div style="font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:8px;">Question ${qaIdx + 1}</div>
+        <p style="font-size:1rem;line-height:1.6;font-weight:500;">${q.question}</p>
+      </div>
+      <div>${opts}</div>`;
+        }
+
+        function selectAnswer(qid, val, el) {
+            qaAnswers[qid] = val;
+            el.closest(".qa-question-card") || document.getElementById("qa-question-card");
+            document.querySelectorAll("#qa-question-card .quiz-option").forEach(o => o.classList.remove("selected"));
+            el.classList.add("selected");
+        }
+
+        function qaNav(dir) {
+            qaIdx = Math.max(0, Math.min(quizData.questions.length - 1, qaIdx + dir));
+            renderQuestion();
+        }
+
+        async function submitQuiz() {
+            if (!confirm("Submit quiz? This cannot be undone.")) return;
+            const btn = document.getElementById("qa-submit-btn");
+            btn.disabled = true; btn.textContent = "Submitting...";
+            try {
+                const answers = {};
+                quizData.questions.forEach(q => { answers[q.id] = qaAnswers[q.id] || ""; });
+                const result = await api.post("/quiz/attempt", { quiz_id: quizData._id, answers });
+                const attempt = result.attempt;
+                document.getElementById("quiz-attempt").style.display = "none";
+                document.getElementById("quiz-result").style.display = "block";
+                const pct = attempt.percentage;
+                document.getElementById("qa-result-summary").innerHTML = `
+        <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px;">
+          <div class="stat-card glass ${pct >= 60 ? 'emerald' : 'rose'}" style="flex:1;min-width:140px;">
+            <div class="stat-icon">${pct >= 60 ? '🏆' : '📉'}</div>
+            <div class="stat-value">${pct}%</div>
+            <div class="stat-label">${pct >= 60 ? 'Passed! 🎉' : 'Needs Improvement'}</div>
+          </div>
+          <div class="stat-card glass indigo" style="flex:1;min-width:140px;">
+            <div class="stat-icon">🎯</div>
+            <div class="stat-value">${attempt.earned_marks}/${attempt.total_marks}</div>
+            <div class="stat-label">Marks Earned</div>
+          </div>
+        </div>`;
+                document.getElementById("qa-result-detail").innerHTML = (attempt.results || []).map(r => `
+        <div style="margin-bottom:12px;padding:14px;border-radius:var(--radius-sm);background:rgba(${r.is_correct ? '16,185,129' : '244,63,94'},0.08);border:1px solid rgba(${r.is_correct ? '16,185,129' : '244,63,94'},0.2);">
+          <div style="font-weight:600;margin-bottom:6px;">${r.question}</div>
+          <div style="font-size:.875rem;margin-bottom:4px;"><strong>Your answer:</strong> ${r.student_answer || '—'} ${r.is_correct ? '✅' : '❌'}</div>
+          ${!r.is_correct ? `<div style="font-size:.875rem;color:var(--emerald);margin-bottom:4px;"><strong>Correct:</strong> ${r.correct_answer}</div>` : ""}
+          ${r.explanation ? `<div style="font-size:.8rem;color:var(--text-secondary);">💡 ${r.explanation}</div>` : ""}
+        </div>`).join("");
+            } catch (e) { toast(e.message === "You have already attempted this quiz." ? "Already attempted this quiz." : e.message, "error"); }
+            btn.disabled = false; btn.textContent = "Submit Quiz ✅";
+        }
+
+        async function viewQuizResult(quizId) {
+            try {
+                const results = await api.get(`/quiz/results/${quizId}`);
+                if (!results.length) { toast("No attempt found.", "error"); return; }
+                const attempt = results[0]; // Student only has one attempt now
+                
+                document.getElementById("quiz-list-student").style.display = "none";
+                document.getElementById("quiz-result").style.display = "block";
+                
+                const pct = attempt.percentage;
+                document.getElementById("qa-result-summary").innerHTML = `
+        <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px;">
+          <div class="stat-card glass ${pct >= 60 ? 'emerald' : 'rose'}" style="flex:1;min-width:140px;">
+            <div class="stat-icon">${pct >= 60 ? '🏆' : '📉'}</div>
+            <div class="stat-value">${pct}%</div>
+            <div class="stat-label">${pct >= 60 ? 'Passed! 🎉' : 'Needs Improvement'}</div>
+          </div>
+          <div class="stat-card glass indigo" style="flex:1;min-width:140px;">
+            <div class="stat-icon">🎯</div>
+            <div class="stat-value">${attempt.earned_marks}/${attempt.total_marks}</div>
+            <div class="stat-label">Marks Earned</div>
+          </div>
+        </div>`;
+                document.getElementById("qa-result-detail").innerHTML = (attempt.results || []).map(r => `
+        <div style="margin-bottom:12px;padding:14px;border-radius:var(--radius-sm);background:rgba(${r.is_correct ? '16,185,129' : '244,63,94'},0.08);border:1px solid rgba(${r.is_correct ? '16,185,129' : '244,63,94'},0.2);">
+          <div style="font-weight:600;margin-bottom:6px;">${r.question}</div>
+          <div style="font-size:.875rem;margin-bottom:4px;"><strong>Your answer:</strong> ${r.student_answer || '—'} ${r.is_correct ? '✅' : '❌'}</div>
+          ${!r.is_correct ? `<div style="font-size:.875rem;color:var(--emerald);margin-bottom:4px;"><strong>Correct:</strong> ${r.correct_answer}</div>` : ""}
+          ${r.explanation ? `<div style="font-size:.8rem;color:var(--text-secondary);">💡 ${r.explanation}</div>` : ""}
+        </div>`).join("");
+            } catch (e) { toast("Failed to load results", "error"); }
+        }
+
+        function closeQuizAttempt() {
+            document.getElementById("quiz-attempt").style.display = "none";
+            document.getElementById("quiz-result").style.display = "none";
+            document.getElementById("quiz-list-student").style.display = "grid";
+        }
+
+        // ==== FLASHCARDS ====
+        let fcCards = [], fcCurrent = 0;
+
+        async function loadFlashcardDecks() {
+            document.getElementById("fc-viewer").style.display = "none";
+            const container = document.getElementById("fc-deck-list");
+            container.innerHTML = `<div class="loading-wrapper" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+            try {
+                const decks = await api.get("/flashcard/list");
+                if (!decks.length) { container.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🃏</div><h3>No flashcard decks yet</h3></div>`; return; }
+                container.innerHTML = decks.map(d => `
+        <div class="glass" style="padding:20px;border-radius:var(--radius);cursor:pointer;" onclick="openFCDeck('${d._id}','${d.topic}')">
+          <div style="font-size:32px;margin-bottom:10px;">🃏</div>
+          <h3 style="font-size:.95rem;margin-bottom:6px;">${d.topic}</h3>
+          <span class="badge badge-purple">${d.flashcards?.length || 0} cards</span>
+        </div>`).join("");
+            } catch (e) { toast("Failed to load flashcards", "error"); }
+        }
+
+        async function openFCDeck(id, topic) {
+            const deck = await api.get(`/flashcard/${id}`);
+            fcCards = deck.flashcards || [];
+            fcCurrent = 0;
+            document.getElementById("fc-deck-title").textContent = "🃏 " + topic;
+            document.getElementById("fc-viewer").style.display = "block";
+            document.getElementById("fc-card").classList.remove("flipped");
+            renderFC();
+        }
+
+        function renderFC() {
+            const c = fcCards[fcCurrent];
+            document.getElementById("fc-term").textContent = c?.term || "—";
+            document.getElementById("fc-def").textContent = c?.definition || "—";
+            document.getElementById("fc-counter").textContent = ` ${fcCurrent + 1}/${fcCards.length}`;
+            document.getElementById("fc-card").classList.remove("flipped");
+        }
+        function flipCard() { document.getElementById("fc-card").classList.toggle("flipped"); }
+        function fcNav(dir) { fcCurrent = (fcCurrent + dir + fcCards.length) % fcCards.length; renderFC(); }
+        function closeFCViewer() { document.getElementById("fc-viewer").style.display = "none"; }
+
+        // ==== AI TUTOR ====
+        let tutorSessionId = null, tutorTextbookId = "";
+
+        async function loadTutorTextbooks() {
+            try {
+                const books = await api.get("/textbook/list");
+                const sel = document.getElementById("tutor-textbook");
+                books.forEach(b => sel.innerHTML += `<option value="${b._id}">${b.title}</option>`);
+            } catch (e) { }
+        }
+
+        function tutorTextbookChanged() { tutorTextbookId = document.getElementById("tutor-textbook").value; }
+        function newTutorSession() {
+            tutorSessionId = null;
+            document.getElementById("chat-messages").innerHTML = `<div class="chat-bubble ai">👋 New session started! I'm ready to help. What would you like to learn?</div>`;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("chat-input");
+            const msg = input.value.trim();
+            if (!msg) return;
+            input.value = "";
+            const chatDiv = document.getElementById("chat-messages");
+            chatDiv.innerHTML += `<div class="chat-bubble user">${msg}</div>`;
+            chatDiv.innerHTML += `<div class="chat-bubble ai" id="thinking">🤔 Dr. LearnAI is thinking...</div>`;
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+            try {
+                // Use enhanced API method
+                const r = await API.tutorChat(msg, tutorSessionId, tutorTextbookId);
+                tutorSessionId = r.session_id;
+                document.getElementById("thinking").outerHTML = `<div class="chat-bubble ai">✨ ${r.response.replace(/\n/g, '<br>')}</div>`;
+            } catch (e) {
+                document.getElementById("thinking").outerHTML = `<div class="chat-bubble ai">❌ Sorry, I had a technical issue. Please try again.</div>`;
+            }
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        // ==== 3D EXPLORER ====
+        let e3dRenderer, e3dScene, e3dCamera, e3dControls, e3dAnimReq;
+        let isDragging = false, prevMouse = { x: 0, y: 0 }, targetMesh = null;
+
+        async function loadExplorer3D() {
+            const search = document.getElementById("e3d-search").value;
+            const subject = document.getElementById("e3d-subject").value;
+            let qs = new URLSearchParams();
+            if (search) qs.append("search", search);
+            if (subject) qs.append("subject", subject);
+            const grid = document.getElementById("explorer3d-grid");
+            grid.innerHTML = `<div class="loading-wrapper" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+            try {
+                const models = await api.get(`/3d/list?${qs}`);
+                if (!models.length) {
+                    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📭</div><h3>No 3D models available</h3><p>Ask your admin to upload models</p></div>`;
+                    return;
+                }
+
+                // Simple list view instead of grid
+                grid.innerHTML = `
+                    <div class="glass" style="padding:20px;border-radius:var(--radius);">
+                        <h3 style="margin-bottom:16px;">Available 3D Models</h3>
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                            ${models.map(m => {
+                                // Use _id for database models, id for project models
+                                const modelId = m._id || m.id;
+                                return `
+                                <div class="model-list-item" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;background:rgba(255,255,255,0.05);cursor:pointer;transition:all 0.2s;" 
+                                     onclick="open3DExplorer('${modelId}','${m.name}','${m.description || ''}', ${m.is_project_model ? 'true' : 'false'})">
+                                    <div style="font-size:24px;">${subjectIcon(m.subject)}</div>
+                                    <div style="flex:1;">
+                                        <div style="font-weight:600;font-size:1rem;">${m.name}</div>
+                                        <div style="font-size:0.85rem;color:var(--text-secondary);">${m.subject} • ${m.description || ''}</div>
+                                    </div>
+                                    <div style="display:flex;gap:6px;">
+                                        <span class="badge badge-indigo">${m.subject}</span>
+                                        ${m.difficulty ? `<span class="badge badge-amber">${m.difficulty}</span>` : ''}
+                                    </div>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            } catch (e) {
+                toast("Failed to load 3D models", "error");
+            }
+        }
+
+        function subjectIcon(s) {
+            const icons = { Biology: "🧬", Physics: "⚛️", Chemistry: "🧪", Mathematics: "📐", Geography: "🌍", General: "🌐" };
+            return icons[s] || "🌐";
+        }
+
+        function open3DExplorer(modelId, name, desc, isProjectModel = false) {
+            document.getElementById("e3d-viewer").style.display = "block";
+            document.getElementById("e3d-model-title").textContent = "🌐 " + name;
+            document.getElementById("e3d-description").textContent = desc;
+            document.getElementById("e3d-loading").style.display = "flex";
+            if (e3dAnimReq) cancelAnimationFrame(e3dAnimReq);
+            if (e3dRenderer) { e3dRenderer.dispose(); e3dRenderer = null; }
+
+            const canvas = document.getElementById("e3d-canvas");
+            const wrap = document.getElementById("e3d-canvas-wrap");
+            e3dScene = new THREE.Scene();
+            e3dScene.background = new THREE.Color(0x05050f);
+            // Add star particles for background
+            const starGeo = new THREE.BufferGeometry();
+            const starVerts = [];
+            for (let i = 0; i < 500; i++) { starVerts.push((Math.random() - 0.5) * 200, (Math.random() - 0.5) * 200, (Math.random() - 0.5) * 200); }
+            starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starVerts, 3));
+            e3dScene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: .3 })));
+
+            e3dCamera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.01, 1000);
+            e3dCamera.position.set(0, 1, 5);
+            e3dRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            e3dRenderer.setSize(wrap.clientWidth, wrap.clientHeight);
+            e3dRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            e3dRenderer.shadowMap.enabled = true;
+            if (THREE.PCFSoftShadowMap) {
+                e3dRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            }
+            // Lighting rig similar to main viewer
+            e3dScene.add(new THREE.AmbientLight(0xffffff, 0.6));
+            const dir = new THREE.DirectionalLight(0xffffff, 1.6);
+            dir.position.set(8, 12, 8);
+            dir.castShadow = true;
+            if (dir.shadow && dir.shadow.mapSize) {
+                dir.shadow.mapSize.width = 1024;
+                dir.shadow.mapSize.height = 1024;
+                dir.shadow.camera.near = 0.1;
+                dir.shadow.camera.far = 80;
+            }
+            e3dScene.add(dir);
+            const fill = new THREE.PointLight(0x6366f1, 0.7, 60);
+            fill.position.set(-6, 4, 4);
+            e3dScene.add(fill);
+
+            // Mouse controls
+            let autoRotate = true, spherical = { theta: 0, phi: Math.PI / 2, r: 5 };
+            wrap.onmousedown = (e) => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; autoRotate = false; };
+            window.onmouseup = () => { isDragging = false; };
+            wrap.onmousemove = (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevMouse.x, dy = e.clientY - prevMouse.y;
+                spherical.theta -= dx * 0.01; spherical.phi = Math.max(0.1, Math.min(Math.PI - 0.1, spherical.phi + dy * 0.01));
+                prevMouse = { x: e.clientX, y: e.clientY };
+                e3dCamera.position.set(
+                    spherical.r * Math.sin(spherical.phi) * Math.sin(spherical.theta),
+                    spherical.r * Math.cos(spherical.phi),
+                    spherical.r * Math.sin(spherical.phi) * Math.cos(spherical.theta)
+                );
+                e3dCamera.lookAt(0, 0, 0);
+            };
+            wrap.onwheel = (e) => {
+                spherical.r = Math.max(1, Math.min(20, spherical.r + e.deltaY * 0.01));
+                e3dCamera.position.setLength(spherical.r);
+            };
+
+            // Try loading the 3D model
+            function addFallbackObjects() {
+                // Animated molecular-style fallback with spinning rings
+                const group = new THREE.Group();
+                const coreGeo = new THREE.SphereGeometry(0.5, 32, 32);
+                const coreMat = new THREE.MeshStandardMaterial({ color: 0x6366f1, metalness: 0.5, roughness: 0.3 });
+                group.add(new THREE.Mesh(coreGeo, coreMat));
+                for (let i = 0; i < 3; i++) {
+                    const ring = new THREE.TorusGeometry(1 + i * 0.5, 0.02, 16, 80);
+                    const rm = new THREE.MeshStandardMaterial({ color: [0x6366f1, 0xa855f7, 0x22d3ee][i] });
+                    const mesh = new THREE.Mesh(ring, rm);
+                    mesh.rotation.x = Math.random() * Math.PI; mesh.rotation.y = Math.random() * Math.PI;
+                    mesh.name = `ring${i}`; group.add(mesh);
+                }
+                e3dScene.add(group);
+                document.getElementById("e3d-loading").style.display = "none";
+                e3dAnimReq = requestAnimationFrame(function animate() {
+                    e3dAnimReq = requestAnimationFrame(animate);
+                    if (autoRotate) { spherical.theta += 0.005; e3dCamera.position.set(spherical.r * Math.sin(spherical.phi) * Math.sin(spherical.theta), spherical.r * Math.cos(spherical.phi), spherical.r * Math.sin(spherical.phi) * Math.cos(spherical.theta)); e3dCamera.lookAt(0, 0, 0); }
+                    group.children.forEach((c, i) => { if (c.name?.startsWith("ring")) { c.rotation.z += 0.005 * (i + 1); } });
+                    e3dRenderer.render(e3dScene, e3dCamera);
+                });
+            }
+
+            if (typeof THREE.GLTFLoader !== 'undefined') {
+                const loader = new THREE.GLTFLoader();
+                // Use dynamic API URL with proper authentication
+                const modelPath = isProjectModel ? `/api/3d/project-models/file/${modelId}` : `/api/3d/file/${modelId}`;
+                const modelUrl = `${window.location.origin}${modelPath}`;
+                loader.load(modelUrl,
+                    (gltf) => { 
+                        e3dScene.add(gltf.scene); 
+                        targetMesh = gltf.scene; 
+                        document.getElementById("e3d-loading").style.display = "none"; 
+                        e3dAnimReq = requestAnimationFrame(function a() { 
+                            e3dAnimReq = requestAnimationFrame(a); 
+                            if (autoRotate) { 
+                                spherical.theta += 0.005; 
+                                e3dCamera.position.set(spherical.r * Math.sin(spherical.phi) * Math.sin(spherical.theta), spherical.r * Math.cos(spherical.phi), spherical.r * Math.sin(spherical.phi) * Math.cos(spherical.theta)); 
+                                e3dCamera.lookAt(0, 0, 0); 
+                            } 
+                            e3dRenderer.render(e3dScene, e3dCamera); 
+                        }); 
+                    },
+                    null, 
+                    () => addFallbackObjects()
+                );
+            } else { addFallbackObjects(); }
+
+            document.getElementById("e3d-viewer").scrollIntoView({ behavior: "smooth" });
+        }
+
+        function resetView() { if (e3dCamera) { e3dCamera.position.set(0, 1, 5); e3dCamera.lookAt(0, 0, 0); } }
+        function toggleFullscreen() { const el = document.getElementById("e3d-canvas-wrap"); if (!document.fullscreenElement) el.requestFullscreen(); else document.exitFullscreen(); }
+        function closeE3DViewer() { document.getElementById("e3d-viewer").style.display = "none"; if (e3dAnimReq) cancelAnimationFrame(e3dAnimReq); if (e3dRenderer) { e3dRenderer.dispose(); e3dRenderer = null; } }
+
+        async function loadProgress() {
+            const container = document.getElementById("progress-content");
+            try {
+                const data = await api.get("/analytics/student");
+                container.innerHTML = `
+        <div class="stats-grid" style="margin-bottom:24px;">
+          <div class="stat-card glass indigo"><div class="stat-icon">🧪</div><div class="stat-value">${data.total_quizzes_attempted}</div><div class="stat-label">Quizzes Attempted</div></div>
+          <div class="stat-card glass emerald"><div class="stat-icon">📈</div><div class="stat-value">${data.average_score}%</div><div class="stat-label">Average Score</div></div>
+          <div class="stat-card glass purple"><div class="stat-icon">✅</div><div class="stat-value">${data.passed_quizzes}</div><div class="stat-label">Passed</div></div>
+          <div class="stat-card glass cyan"><div class="stat-icon">🤖</div><div class="stat-value">${data.tutor_sessions}</div><div class="stat-label">AI Tutor Sessions</div></div>
+        </div>
+        <div class="glass" style="padding:24px;border-radius:var(--radius);margin-bottom:20px;">
+          <h3 style="margin-bottom:16px;">📋 Recent Quiz Attempts</h3>
+          ${data.recent_attempts?.length ? `<div class="table-wrapper"><table><thead><tr><th>Quiz</th><th>Score</th><th>Result</th><th>Date</th></tr></thead><tbody>${data.recent_attempts.map(a => `<tr>
+              <td>${a.quiz_title || 'Quiz'}</td>
+              <td>${a.earned_marks || 0}/${a.total_marks || 0} (${a.percentage || 0}%)</td>
+              <td><span class="badge badge-${a.passed ? 'emerald' : 'rose'}">${a.passed ? 'Passed' : 'Failed'}</span></td>
+              <td style="color:var(--text-muted)">${fmtDate(a.submitted_at)}</td>
+            </tr>`).join("")
+                        }</tbody></table></div>` : `<div class="empty-state"><div class="empty-icon">📊</div><h3>No attempts yet</h3><p style="color:var(--text-secondary);">Start taking quizzes to see your progress here!</p></div>`}
+        </div>
+        ${data.weak_areas?.length ? `<div class="glass" style="padding:24px;border-radius:var(--radius);">
+          <h3 style="margin-bottom:16px;">⚠️ Areas for Improvement</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${data.weak_areas.map(area => `<span class="badge badge-amber">${area}</span>`).join('')}
+          </div>
+          <p style="margin-top:12px;color:var(--text-secondary);font-size:.9rem;">Focus on these topics to improve your scores!</p>
+        </div>` : ''}
+        </div>
+        ${data.weak_areas?.length ? `
+        <div class="glass" style="padding:24px;border-radius:var(--radius);margin-top:20px;">
+          <h3 style="margin-bottom:12px;">⚠️ Weak Areas to Review</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">${data.weak_areas.map(a => `<span class="badge badge-rose">${a}</span>`).join("")}</div>
+        </div>` : ""}`;
+            } catch (e) { toast("Failed to load progress", "error"); }
+        }
+    </script>
+</body>
+
+</html>

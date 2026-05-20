@@ -1,0 +1,17 @@
+{
+  "name": "ai-3d-smart-learning-platform",
+  "version": "1.0.0",
+  "description": "Frontend dependencies for AI-3D Smart Learning Platform",
+  "private": true,
+  "scripts": {
+    "start": "python server.py 3000",
+    "dev": "python server.py 3000",
+    "build": "echo 'No build step required for static files'"
+  },
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}
